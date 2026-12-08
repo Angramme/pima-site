@@ -105,7 +105,8 @@
     font-weight: 400 !important;
   }
   /* the one exception: banner titles are bold */
-  .banner-title {
+  .banner-title,
+  .banner-title * {
     font-weight: 700 !important;
   }
   hr {
@@ -204,9 +205,10 @@
   }
 }
 
-/* banner title: very large and bold, its baseline pushed below the photo so the edge cuts it */
+/* banner title: bold, sized by PageTitle to the photo's width, baseline pushed below the photo
+   so the edge cuts it */
 @utility banner-title {
-  font-size: clamp(3.25rem, 10.5vw, 9.5rem);
+  white-space: nowrap;
   line-height: 0.88;
   letter-spacing: -0.04em;
   margin-bottom: -0.16em;
