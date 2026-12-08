@@ -118,7 +118,8 @@
 </PageTitle>
 
 <div class="swiss-grid pb-24">
-<div class="col-span-4 md:col-start-4 md:col-span-9">
+<!-- one text column (4-10); elements marked .wide span the whole grid -->
+<div class="account col-span-4 md:col-span-12">
 
 <!-- <h1>Donnes et parametres utilisateur</h1> -->
 
@@ -164,7 +165,7 @@
                 submitting = false;
             };
         }}
-        class="space-y-8"
+        class="account-form wide"
     >
         {#if form?.update_success}<p class="success">
                 Mise a jour réussie!
@@ -506,7 +507,11 @@
                         >Rendre la description publique</Label
                     >
                 </div>
+            </CardContent>
+        </Card>
 
+        <!-- the editor alone uses the full page width -->
+        <div class="wide space-y-4">
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     <div class="space-y-2 flex flex-col">
                         <Label class="" for="description"
@@ -533,8 +538,7 @@
                     Formatage Markdown : **gras**, *italique*, `code`, [liens](url),
                     ![images](url), ## titres, - listes.
                 </p>
-            </CardContent>
-        </Card>
+        </div>
 
         <Card class="">
             <CardContent class="pt-6">
@@ -824,6 +828,34 @@
 </div>
 
 <style>
+    .account,
+    .account-form {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        column-gap: 1rem;
+    }
+    .account-form {
+        row-gap: 2rem;
+    }
+    .account > :global(*),
+    .account-form > :global(*) {
+        grid-column: 1 / -1;
+    }
+    @media (min-width: 48rem) {
+        .account,
+        .account-form {
+            grid-template-columns: repeat(12, minmax(0, 1fr));
+            column-gap: 1.5rem;
+        }
+        .account > :global(*),
+        .account-form > :global(*) {
+            grid-column: 4 / span 7;
+        }
+        .account > :global(.wide),
+        .account-form > :global(.wide) {
+            grid-column: 1 / -1;
+        }
+    }
     fieldset {
         margin-top: 6rem;
     }
