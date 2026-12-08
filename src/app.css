@@ -45,14 +45,14 @@
 /* follows the system setting: a deep warm grey of the same hue as the poster grey */
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #2a2926;
+    --background: #1a1917;
     --foreground: #ecebe7;
-    --muted: #34332f;
+    --muted: #24231f;
     --muted-foreground: #a29e94;
     --rule: #ecebe7;
-    --hairline: #3d3c38;
+    --hairline: #2f2e2a;
     --swiss-red: #ff6a5c;
-    --input: #5a5852;
+    --input: #4a4843;
   }
 }
 
