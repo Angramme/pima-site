@@ -1,5 +1,7 @@
 import { error } from '@sveltejs/kit';
 import prisma from '#lib/prisma';
+import { delete_user_dependents } from '#lib/setup_tokens';
+import { INTERNAL_ERROR } from '#lib/utils';
 
 /** @type {import('./$types').PageServerLoad} */
 export function load({ params, locals, depends }) {
@@ -56,7 +58,7 @@ export const actions = {
                 });
             }catch(error){
                 console.error(error);
-                return { error: `Prisma error : ${error}` } 
+                return { error: INTERNAL_ERROR }
             }
 
             return { success: true };
@@ -72,15 +74,14 @@ export const actions = {
         if(!data.has("user_id")) return { error: "invalid form data" };
 
         try{
-            await prisma.session.deleteMany({
-                where: { user_id: data.get("user_id")?.toString() }
-            });
+            const user_id = data.get("user_id")?.toString() ?? "";
+            await delete_user_dependents(user_id);
             await prisma.user.delete({
-                where: { id: data.get("user_id")?.toString() }
+                where: { id: user_id }
             });
         }catch(error){
             console.error(error);
-            return { error: `Prisma error : ${error}` } 
+            return { error: INTERNAL_ERROR }
         }
 
         return { success: true };

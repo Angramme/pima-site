@@ -24,7 +24,7 @@ export const actions = {
         cookies.set('cookies_accepted', accept_cookies, { path: '/' });
     },
     disconnect: async ({ cookies }) => {
-        end_session(cookies);
+        await end_session(cookies);
         throw redirect(302, "/");
         return { disconnected: true };
     },

@@ -1,7 +1,7 @@
 import prisma from '#lib/prisma';
-import { check_password, end_session, hash_password } from '#lib/sessions';
-import { capFirst, generate_password, zip } from '#lib/utils';
-import { redirect } from '@sveltejs/kit';
+import { check_new_password, check_password, hash_password } from '#lib/sessions';
+import { create_setup_token, delete_user_dependents, setup_link } from '#lib/setup_tokens';
+import { capFirst, INTERNAL_ERROR } from '#lib/utils';
 import { sendCreationMail } from '#lib/mail';
 
 /** @type {import('./$types').PageServerLoad} */
@@ -47,16 +47,18 @@ export const actions = {
         const old_pwd = data.get("old_pwd");
         const new_pwd = data.get("new_pwd");
         if(!locals.user || !old_pwd || !new_pwd) return { pwd_rst_missing: true };
+        const weak = check_new_password(new_pwd.toString());
+        if(weak) return { pwd_rst_weak: weak };
         const user_id = await check_password(locals.user.login, old_pwd.toString());
         if(!user_id) return { pwd_rst_incorrect: true };
         try{
             await prisma.user.update({
                 where: { id: user_id },
-                data: { password: hash_password(locals.user.login, new_pwd.toString()) },
+                data: { password: await hash_password(new_pwd.toString()) },
             });
         }catch(error){
             console.error(error);
-            return { pwd_rst_errror: `Prisma Error: ${error}` };
+            return { pwd_rst_errror: INTERNAL_ERROR };
         }
         return { pwd_rst_success: true };
     },
@@ -111,7 +113,7 @@ export const actions = {
             })
         }catch(error){
             console.error(error);
-            return { update_failure: `Prisma Error: ${error}` }; 
+            return { update_failure: INTERNAL_ERROR };
         }
         
         return { update_success: true };
@@ -119,31 +121,28 @@ export const actions = {
     delete_account: async ({ locals })=>{
         if(!locals.user) return { delete_failure: "Vous n'etez pas connectés" };
         try{
-            await prisma.session.deleteMany({
-                where: { user_id: locals.user.id }
-            });
+            await delete_user_dependents(locals.user.id);
             await prisma.user.delete({
                 where: { id: locals.user.id }
             });
         }catch(error){
             console.error(error);
-            return { delete_failure: `Prisma Error: ${error}` };
+            return { delete_failure: INTERNAL_ERROR };
         }
         return { delete_success: true };
     },
-    create_account: async ({ locals, request }) => {
+    create_account: async ({ locals, request, url }) => {
         if(!locals.user) return { creation_failure: "user logged out" };
         if(!locals.user.admin) return { creation_failure: "user does not have permissions" };
 
         const data = await request.formData();
-        if(!data.has("prenom") || !data.has("nom") || !data.has("grad_year") || !data.has("password"))
+        if(!data.has("prenom") || !data.has("nom") || !data.has("grad_year"))
             return { creation_failure: "form data incomplete" };
 
         const prenom = data.get("prenom")?.toString() || ""; 
         const nom = data.get("nom")?.toString() || ""; 
         let login = `${nom.toLowerCase()}-${prenom.toLowerCase()}`; 
         const grad_year = Number(data.get("grad_year")?.toString()) || 0; 
-        const password_hash = hash_password(login, data.get("password")?.toString() || "");
 
         // make login unique
         const logins = (await prisma.user.findMany({
@@ -157,18 +156,21 @@ export const actions = {
         while(logins.includes(login))
             login = `${nom.toLowerCase()}-${prenom.toLowerCase()}-${i++}`;
 
+        let token;
         try{
-            await prisma.user.create({
-                data: { prenom, nom, login, grad_year, password: password_hash }
+            // no usable password until the user opens the setup link
+            const user = await prisma.user.create({
+                data: { prenom, nom, login, grad_year, password: "" }
             });
+            token = await create_setup_token(user.id);
         }catch(error){
             console.error(error);
-            return { creation_failure: `Prisma Error: ${error}` }
+            return { creation_failure: INTERNAL_ERROR }
         }
 
-        return { creation_success: true, new_account_login: login }; 
+        return { creation_success: true, new_account_login: login, setup_link: setup_link(url.origin, token) }; 
     },
-    mass_create_accounts: async ({ locals, request }) => {
+    mass_create_accounts: async ({ locals, request, url }) => {
         if(!locals.user) return { creation_failure: "user logged out" };
         if(!locals.user.admin) return { creation_failure: "user does not have permissions" };
 
@@ -218,51 +220,46 @@ export const actions = {
                 return login;
             }));
 
-        const passwords = Array.from(unique_logins, _login=>generate_password());
-        /** @type {string[]} */
-        const password_hashes = zip([unique_logins, passwords])
-            // @ts-ignore
-            .map(([login, pwd])=>hash_password(login, pwd));
-
-        // prenom, nom, login, pwd hash, pwd clear, email
-        /** @type {[string, string, string, string, string, string][]} */
-        const creation_data = zip([unique_logins, prenom_nom, password_hashes, passwords, emails_s])
-            //@ts-ignore
-            .map(([login, [prenom, nom], pwshash, clearpwd, email])=>[prenom, nom, login, pwshash, clearpwd, email]);
-
         const grad_year = Number(data.get("grad_year")?.toString()) || 0; 
 
+        const created: { id: string, prenom: string, nom: string, login: string, email: string, token: string }[] = [];
         try{
-            await prisma.user.createMany({
-                    data: creation_data.map(([prenom, nom, login, pwdhash, _clearpwd, email])=>({
-                        prenom, nom, login, grad_year, password: pwdhash, email
-                    })),
+            for(const [i, login] of unique_logins.entries()){
+                const [prenom, nom] = prenom_nom[i];
+                const email = emails_s[i];
+                // no usable password until the user opens the setup link
+                const user = await prisma.user.create({
+                    data: { prenom, nom, login, grad_year, password: "", email }
                 });
+                created.push({ id: user.id, prenom, nom, login, email, token: await create_setup_token(user.id) });
+            }
         }catch(error){
             console.error(error);
-            return { creation_failure: `Prisma Error: ${error}` }
+            await delete_created(created.map(({ id })=>id));
+            return { creation_failure: INTERNAL_ERROR }
         }
 
         try{
             await Promise.all(
-                creation_data
-                .map(([prenom, nom, login, _pwdhash, clearpwd, email])=>
-                    sendCreationMail(email, login, nom, prenom, clearpwd)));
+                created.map(({ prenom, nom, login, email, token })=>
+                    sendCreationMail(email, login, nom, prenom, setup_link(url.origin, token))));
         }catch(error){
             // cleanup, since error occured, return to the previous state
-            await prisma.user.deleteMany({
-                where: {
-                    login: {
-                        in: unique_logins
-                    }
-                }
-            });
-
+            await delete_created(created.map(({ id })=>id));
             console.error(error);
-            return { creation_failure: `SMTP [nodemailer] Error: ${error}` };
+            return { creation_failure: "L'envoi des emails a échoué, aucun compte n'a été créé." };
         }
 
 
         return { creation_success: true, new_account_login: unique_logins.join(";") }; 
     },
 };
+
+/**
+ * Deletes the accounts created by a failed mass creation
+ * @param {string[]} ids
+ */
+async function delete_created(ids: string[]){
+    for(const id of ids) await delete_user_dependents(id);
+    await prisma.user.deleteMany({ where: { id: { in: ids } } });
+}

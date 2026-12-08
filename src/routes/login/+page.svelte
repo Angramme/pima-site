@@ -32,6 +32,9 @@
 				{#if form?.incorrect}<p class="text-sm font-medium text-red-500">
 						Mot de passe ou login incorrect!
 					</p>{/if}
+				{#if form?.too_many}<p class="text-sm font-medium text-red-500">
+						Trop de tentatives. Réessayez dans 15 minutes.
+					</p>{/if}
 				{#if form?.success}<p class="text-sm font-medium text-green-500">Connexion réussie!</p>{/if}
 
 				<div class="grid gap-2">

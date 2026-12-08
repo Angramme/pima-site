@@ -1,5 +1,8 @@
 import { marked, type MarkedOptions } from "marked";
 import { browser } from '$app/env';
+
+/** shown to users instead of internal error details, which are only logged */
+export const INTERNAL_ERROR = "Erreur interne du serveur, réessayez plus tard.";
 // import * as DOMPurify from 'dompurify';
 
 export const generate_password = (

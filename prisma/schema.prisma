@@ -50,7 +50,29 @@ model User {
 
 model Session {
   id          String @id @default(auto()) @map("_id") @db.ObjectId
+  token_hash  String // sha256 of the random token stored in the cookie
   user        User @relation(fields: [user_id], references: [id])
   user_id     String @unique @db.ObjectId
   createdAt   DateTime @default(now()) // session created, used to delete sessions
+
+  @@index([token_hash])
+}
+
+// one-time link that lets a new user choose their own password
+model SetupToken {
+  id          String @id @default(auto()) @map("_id") @db.ObjectId
+  token_hash  String // sha256 of the token sent by email
+  user_id     String @db.ObjectId
+  expiresAt   DateTime
+
+  @@index([token_hash])
+}
+
+// failed logins, counted per account and per IP to throttle guessing
+model LoginAttempt {
+  id          String @id @default(auto()) @map("_id") @db.ObjectId
+  key         String // "login:<login>" or "ip:<address>"
+  createdAt   DateTime @default(now())
+
+  @@index([key, createdAt])
 }

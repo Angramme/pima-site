@@ -3,7 +3,6 @@
     import { invalidate } from "$app/navigation";
     import Banner from "#lib/components/Banner.svelte";
     import Markdown from "#lib/components/Markdown.svelte";
-    import { generate_password } from "#lib/utils";
     import { Button } from "#lib/components/ui/button";
     import { Input } from "#lib/components/ui/input";
     import { Label } from "#lib/components/ui/label";
@@ -111,7 +110,6 @@
         delete_account_form.submit();
     };
 
-    let create_pwd: HTMLInputElement;
 </script>
 
 <Banner />
@@ -607,6 +605,7 @@
         {#if form?.pwd_rst_incorrect}<p class="error">
                 Mot de passe incorrect!
             </p>{/if}
+        {#if form?.pwd_rst_weak}<p class="error">{form.pwd_rst_weak}</p>{/if}
         {#if form?.pwd_rst_success}<p class="success">
                 Changement réussi!
             </p>{/if}
@@ -630,6 +629,8 @@
                             name="new_pwd"
                             id="new_pwd"
                             type="password"
+                            minlength="12"
+                            autocomplete="new-password"
                         /></td
                     >
                 </tr>
@@ -712,7 +713,19 @@
                     </p>{/if}
                 {#if form?.creation_success}<p class="success">
                         Creation réussie! login: {form.new_account_login}
-                    </p>{/if}
+                    </p>
+                    {#if form.setup_link}
+                        <p>
+                            Lien de création du mot de passe :
+                            <code>{form.setup_link}</code>
+                            <input
+                                type="button"
+                                onclick={() => navigator.clipboard.writeText(form.setup_link)}
+                                value="copier"
+                            />
+                        </p>
+                    {/if}
+                {/if}
                 <table>
                     <tbody>
                         <tr>
@@ -750,45 +763,15 @@
                             >
                         </tr>
                         <tr>
-                            <td><label for="create_pwd">password</label></td>
-                            <td
-                                ><input
-                                    bind:this={create_pwd}
-                                    name="password"
-                                    id="create_pwd"
-                                    type="string"
-                                    value={generate_password()}
-                                /></td
-                            >
-                            <td
-                                ><input
-                                    type="button"
-                                    onclick={() =>
-                                        navigator.clipboard.writeText(
-                                            create_pwd.value,
-                                        )}
-                                    value="copy"
-                                /></td
-                            >
-                            <td
-                                ><input
-                                    type="button"
-                                    onclick={() =>
-                                        (create_pwd.value =
-                                            generate_password())}
-                                    value="regenerate"
-                                /></td
-                            >
-                        </tr>
-                        <tr>
                             <td></td>
                             <td><input type="submit" value="Créer" /></td>
                         </tr>
                     </tbody>
                 </table>
                 <p class="info">
-                    Copiez le mot de passe, cliquez sur creer puis copiez le
-                    login.
+                    Après la création, envoyez le lien à la personne : elle y
+                    choisira son mot de passe. Le lien est valable 7 jours et
+                    ne fonctionne qu'une fois.
                 </p>
             </fieldset>
         </fieldset>

@@ -1,4 +1,5 @@
 import prisma from '#lib/prisma'
+import { INTERNAL_ERROR } from '#lib/utils'
 
 /** @type {import('./$types').PageServerLoad} */
 export async function load({ locals, depends }) {
@@ -100,7 +101,7 @@ export const actions = {
             });
         } catch (error) {
             console.error(error);
-            return { creation_failure: `Prisma Error: ${error}` }
+            return { creation_failure: INTERNAL_ERROR }
         }
 
         return { creation_success: true };
@@ -140,7 +141,7 @@ export const actions = {
             });
         } catch (error) {
             console.error(error);
-            return { creation_failure: `Prisma Error: ${error}` }
+            return { creation_failure: INTERNAL_ERROR }
         }
 
         return { creation_success: true };
@@ -180,7 +181,7 @@ export const actions = {
             });
         } catch (error) {
             console.error(error);
-            return { creation_failure: `Prisma Error: ${error}` }
+            return { creation_failure: INTERNAL_ERROR }
         }
 
         return { creation_success: true };
