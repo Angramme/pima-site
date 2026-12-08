@@ -118,7 +118,7 @@
 </PageTitle>
 
 <div class="swiss-grid pb-24">
-<div class="col-span-4 md:col-start-4 md:col-span-7">
+<div class="col-span-4 md:col-start-4 md:col-span-9">
 
 <!-- <h1>Donnes et parametres utilisateur</h1> -->
 
@@ -517,23 +517,22 @@
                             name="description"
                             bind:value={user.description}
                             placeholder="Écrivez à propos de vous en utilisant le formatage Markdown..."
-                            class="min-h-[300px] font-mono text-sm flex-1"
+                            class="min-h-[560px] font-mono text-sm leading-relaxed flex-1"
                         />
-                        <p class="text-xs text-muted-foreground">
-                            Vous pouvez utiliser le formatage Markdown :
-                            **gras**, *italique*, `code`, [liens](url),
-                            ![images](url), etc.
-                        </p>
                     </div>
                     <div class="space-y-2 flex flex-col">
                         <Label class="">Aperçu</Label>
                         <div
-                            class="markdown-preview p-4 border rounded-md min-h-[300px] flex-1"
+                            class="markdown-preview p-4 border min-h-[560px] flex-1"
                         >
                             <Markdown markdown={user.description} />
                         </div>
                     </div>
                 </div>
+                <p class="text-sm text-muted-foreground">
+                    Formatage Markdown : **gras**, *italique*, `code`, [liens](url),
+                    ![images](url), ## titres, - listes.
+                </p>
             </CardContent>
         </Card>
 
