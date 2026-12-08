@@ -16,6 +16,7 @@ const ANGLE = Math.PI / 4;
 const CONTRAST = 1.15;
 const COVERAGE = 0.55;             // share of the image under a stencil
 const OFFSETS: [number, number][] = [[1, 1], [-1, -1]]; // misregistration of each ink, in steps
+const GREEN_SHARE = 0.1;           // green leads if it is at least this share of the photo's colour
 
 type RGB = [number, number, number];
 const THEMES: Record<"light" | "dark", { paper: RGB, ink: RGB }> = {
@@ -47,7 +48,8 @@ function from_hsv(h: number, s: number, v: number): RGB {
 const hue_distance = (a: number, b: number) => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
 
 /**
- * The photo's own inks: its dominant hue, and a second one roughly opposite on the colour wheel
+ * The photo's own inks: its dominant hue (green when the photo has enough of it), and a second
+ * one roughly opposite on the colour wheel
  * if the photo has enough of it. Each is the photo's average colour around that hue, pushed to
  * a flat, saturated ink.
  */
@@ -71,7 +73,17 @@ function palette(data: Buffer, n: number): { color: RGB, hue: number }[] {
         const [h, s, v] = hsv(avg[0], avg[1], avg[2]);
         return { color: from_hsv(h, Math.max(s, 0.75), Math.min(0.85, Math.max(v, 0.6))), hue: h };
     };
-    const first = smooth.indexOf(Math.max(...smooth));
+    let first = smooth.indexOf(Math.max(...smooth));
+    // green is preferred: it leads whenever greens (75–165°) make up GREEN_SHARE of the
+    // photo's colour, as its strongest green peak
+    const is_green = (b: number) => b * 10 + 5 >= 75 && b * 10 + 5 <= 165;
+    const total = weight.reduce((a, x) => a + x, 0);
+    const greens = weight.reduce((a, x, b) => a + (is_green(b) ? x : 0), 0);
+    if(total > 0 && greens / total >= GREEN_SHARE){
+        let green = -1;
+        smooth.forEach((wgt, b) => { if(is_green(b) && (green < 0 || wgt > smooth[green])) green = b; });
+        first = green;
+    }
     const inks = [ink_at(first)];
     // a second ink: the strongest peak 120–240° away, if it is at least a fifth of the first
     let second = -1;
