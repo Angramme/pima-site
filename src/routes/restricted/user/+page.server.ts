@@ -1,4 +1,6 @@
-import prisma from '#lib/prisma';
+import db from '#lib/db';
+import { MongoFieldFilter } from '@prisma/orm-mongo/query-ast/execution';
+import { new_user, unique_login, with_lists } from '#lib/users';
 import { check_new_password, check_password, hash_password } from '#lib/sessions';
 import { create_setup_token, delete_user_dependents, setup_link } from '#lib/setup_tokens';
 import { capFirst, INTERNAL_ERROR } from '#lib/utils';
@@ -10,34 +12,14 @@ export async function load({ locals, depends }) {
     depends("user:update");
     if(!locals.user) return { user: null };
 
-    const user = await prisma.user.findFirst({
-        where: { id: locals.user.id },
-        select: {
-            admis: true,
-            choisi: true,
-            grad_year: true,
-            public_description: true,
-            
-            email: true,
-            contact: true,
-            
-            nom: true,
-            prenom: true,
-            nationalite: true,
-            description: true,
-            travails: true,
-            moyenneL2: true,
-            moyenneL3: true,
-            
-            login: true,
-            admin: true,
-            createdAt: true,
-            updatedAt: true,
-        }
-    });
+    const row = await db.orm.User.where({ id: locals.user.id }).select(
+        "admis", "choisi", "grad_year", "public_description", "email", "contact", "nom", "prenom",
+        "nationalite", "description", "travails", "moyenneL2", "moyenneL3",
+        "login", "admin", "createdAt", "updatedAt",
+    ).first();
 
     return {
-        user
+        user: row && with_lists(row, ["admis", "contact", "nationalite", "travails"]),
     }
 }
 
@@ -53,10 +35,7 @@ export const actions = {
         const user_id = await check_password(locals.user.login, old_pwd.toString());
         if(!user_id) return { pwd_rst_incorrect: true };
         try{
-            await prisma.user.update({
-                where: { id: user_id },
-                data: { password: await hash_password(new_pwd.toString()) },
-            });
+            await db.orm.User.where({ id: user_id }).update({ password: await hash_password(new_pwd.toString()) });
         }catch(error){
             console.error(error);
             return { pwd_rst_errror: INTERNAL_ERROR };
@@ -70,13 +49,8 @@ export const actions = {
 
         const parsed = parse_profile_form(data);
         if(!parsed.ok) return { update_failure: parsed.error };
-        const prisma_data = { ...parsed.value, sleeping: false };
-
         try{
-            await prisma.user.update({
-                where: { id: locals.user.id },
-                data: prisma_data,
-            })
+            await db.orm.User.where({ id: locals.user.id }).update({ ...parsed.value, sleeping: false });
         }catch(error){
             console.error(error);
             return { update_failure: INTERNAL_ERROR };
@@ -88,9 +62,7 @@ export const actions = {
         if(!locals.user) return { delete_failure: "Vous n'etez pas connectés" };
         try{
             await delete_user_dependents(locals.user.id);
-            await prisma.user.delete({
-                where: { id: locals.user.id }
-            });
+            await db.orm.User.where({ id: locals.user.id }).delete();
         }catch(error){
             console.error(error);
             return { delete_failure: INTERNAL_ERROR };
@@ -109,28 +81,14 @@ export const actions = {
         const nom = data.get("nom")?.toString().trim() || ""; 
         if(!prenom || !nom || prenom.length > LIMITS.name || nom.length > LIMITS.name)
             return { creation_failure: "prénom et nom requis (100 caractères max)" };
-        let login = `${nom.toLowerCase()}-${prenom.toLowerCase()}`; 
+        const login = await unique_login(`${nom.toLowerCase()}-${prenom.toLowerCase()}`);
         const grad_year = parse_grad_year(data.get("grad_year")?.toString());
         if(grad_year === null) return { creation_failure: "année de diplôme invalide" };
-
-        // make login unique
-        const logins = (await prisma.user.findMany({
-                where: { login: {
-                    contains: login
-                }},
-                select: { login: true }
-            }))
-            .map(({login})=>login);
-        let i = 0;
-        while(logins.includes(login))
-            login = `${nom.toLowerCase()}-${prenom.toLowerCase()}-${i++}`;
 
         let token;
         try{
             // no usable password until the user opens the setup link
-            const user = await prisma.user.create({
-                data: { prenom, nom, login, grad_year, password: "" }
-            });
+            const user = await db.orm.User.create(new_user({ prenom, nom, login, grad_year }));
             token = await create_setup_token(user.id);
         }catch(error){
             console.error(error);
@@ -173,36 +131,20 @@ export const actions = {
             .map(s=>s.split("@")[0].split("."))
             .map(([pre, nom])=>[capFirst(pre.replaceAll("_", " ").trim()), capFirst(nom.replaceAll("_", " ").trim())]);
 
-        const unique_logins = await Promise.all(prenom_nom
-            .map(([prenom, nom])=>(nom+" "+prenom).replaceAll(" ", "-").toLowerCase())
-            .map(async login_o=>{
-                // make it unique 
-                const clashes = (await prisma.user.findMany({
-                        where: { login: {
-                            contains: login_o
-                        }},
-                        select: { login: true }
-                    }))
-                    .map(({login})=>login);
-                let login = login_o;
-                let i = 0;
-                while(clashes.includes(login)) // very inefficient but we will not have thousands of users with the same name (we wont have thousands of users)
-                    login = `${login_o}-${i++}`;
-                return login;
-            }));
+        const bases = prenom_nom.map(([prenom, nom])=>(nom+" "+prenom).replaceAll(" ", "-").toLowerCase());
 
         const grad_year = parse_grad_year(data.get("grad_year")?.toString());
         if(grad_year === null) return { creation_failure: "année de diplôme invalide" };
 
         const created: { id: string, prenom: string, nom: string, login: string, email: string, token: string }[] = [];
         try{
-            for(const [i, login] of unique_logins.entries()){
+            for(const [i, base] of bases.entries()){
                 const [prenom, nom] = prenom_nom[i];
                 const email = emails_s[i];
+                // created one by one so two people with the same name get different logins
+                const login = await unique_login(base);
                 // no usable password until the user opens the setup link
-                const user = await prisma.user.create({
-                    data: { prenom, nom, login, grad_year, password: "", email }
-                });
+                const user = await db.orm.User.create(new_user({ prenom, nom, login, grad_year, email }));
                 created.push({ id: user.id, prenom, nom, login, email, token: await create_setup_token(user.id) });
             }
         }catch(error){
@@ -223,7 +165,7 @@ export const actions = {
         }
 
 
-        return { creation_success: true, new_account_login: unique_logins.join(";") }; 
+        return { creation_success: true, new_account_login: created.map(({ login })=>login).join(";") }; 
     },
 };
 
@@ -233,5 +175,5 @@ export const actions = {
  */
 async function delete_created(ids: string[]){
     for(const id of ids) await delete_user_dependents(id);
-    await prisma.user.deleteMany({ where: { id: { in: ids } } });
+    if(ids.length) await db.orm.User.where(MongoFieldFilter.in("id", ids)).deleteAndCount();
 }

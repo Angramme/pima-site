@@ -1,4 +1,4 @@
-import prisma from "#lib/prisma";
+import db from "#lib/db";
 import { hash_password, hash_token, new_token } from "#lib/sessions";
 
 const SETUP_TOKEN_TTL_MS = 7*24*60*60*1000;
@@ -9,10 +9,8 @@ const SETUP_TOKEN_TTL_MS = 7*24*60*60*1000;
  */
 export async function create_setup_token(user_id: string){
     const token = new_token();
-    await prisma.setupToken.deleteMany({ where: { user_id } });
-    await prisma.setupToken.create({
-        data: { user_id, token_hash: hash_token(token), expiresAt: new Date(Date.now() + SETUP_TOKEN_TTL_MS) },
-    });
+    await db.orm.SetupToken.where({ user_id }).deleteAndCount();
+    await db.orm.SetupToken.create({ user_id, token_hash: hash_token(token), expiresAt: new Date(Date.now() + SETUP_TOKEN_TTL_MS) });
     return token;
 }
 
@@ -29,9 +27,9 @@ export function setup_link(origin: string, token: string){
  * @param {string} token
  */
 export async function setup_token_login(token: string){
-    const rec = await prisma.setupToken.findFirst({ where: { token_hash: hash_token(token) } });
+    const rec = await db.orm.SetupToken.where({ token_hash: hash_token(token) }).first();
     if(!rec || rec.expiresAt < new Date()) return null;
-    const user = await prisma.user.findFirst({ where: { id: rec.user_id }, select: { login: true } });
+    const user = await db.orm.User.where({ id: rec.user_id }).select("login").first();
     return user?.login ?? null;
 }
 
@@ -42,19 +40,16 @@ export async function setup_token_login(token: string){
  * @param {string} new_pwd already validated with check_new_password
  */
 export async function consume_setup_token(token: string, new_pwd: string){
-    const rec = await prisma.setupToken.findFirst({ where: { token_hash: hash_token(token) } });
+    const rec = await db.orm.SetupToken.where({ token_hash: hash_token(token) }).first();
     if(!rec || rec.expiresAt < new Date()) return null;
     // deleting first makes the token single-use even under concurrent requests
-    const { count } = await prisma.setupToken.deleteMany({ where: { id: rec.id } });
+    const count = await db.orm.SetupToken.where({ id: rec.id }).deleteAndCount();
     if(count == 0) return null;
 
-    const user = await prisma.user.update({
-        where: { id: rec.user_id },
-        data: { password: await hash_password(new_pwd) },
-        select: { login: true },
-    });
-    await prisma.session.deleteMany({ where: { user_id: rec.user_id } });
-    return user.login;
+    await db.orm.User.where({ id: rec.user_id }).update({ password: await hash_password(new_pwd) });
+    await db.orm.Session.where({ user_id: rec.user_id }).deleteAndCount();
+    const user = await db.orm.User.where({ id: rec.user_id }).select("login").first();
+    return user?.login ?? null;
 }
 
 /**
@@ -62,6 +57,6 @@ export async function consume_setup_token(token: string, new_pwd: string){
  * @param {string} user_id
  */
 export async function delete_user_dependents(user_id: string){
-    await prisma.session.deleteMany({ where: { user_id } });
-    await prisma.setupToken.deleteMany({ where: { user_id } });
+    await db.orm.Session.where({ user_id }).deleteAndCount();
+    await db.orm.SetupToken.where({ user_id }).deleteAndCount();
 }

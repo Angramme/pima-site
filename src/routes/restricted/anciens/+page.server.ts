@@ -1,4 +1,5 @@
-import prisma from '#lib/prisma'
+import db from '#lib/db'
+import { with_lists } from '#lib/users'
 
 /** @type {import('./$types').PageServerLoad} */
 export async function load({ locals, depends }) {
@@ -6,37 +7,23 @@ export async function load({ locals, depends }) {
 
     if(!locals.user) return { users: [] }; // user is not logged in...
 
-    const where = locals.user.admin ? {} : {
-        sleeping: false,
-    };
+    const admin = locals.user.admin;
+    // hidden (sleeping) accounts are only listed for admins
+    const visible = admin ? db.orm.User : db.orm.User.where({ sleeping: false });
 
     // awaited, not streamed: the page must be complete for back navigation to restore scroll
-    const users = await prisma.user.findMany({
-        where,
-        select: {
-            // never show
-            login: false,
-            password: false,
-            // show if admin
-            updatedAt: locals.user.admin,
-            sleeping: locals.user.admin,
-            // safe info
-            admin: true,
-            id: true,
-            prenom: true,
-            nom: true,
-            email: true,
-            contact: true,
-            grad_year: true,
-            nationalite: true,
-            admis: true,
-            choisi: true,
-            description: true,
-            createdAt: true,
-            travails: true,
-            moyenneL2: true,
-            moyenneL3: true,
-        },
+    const rows = await visible.select(
+        // never login or password
+        "id", "admin", "prenom", "nom", "email", "contact", "grad_year", "nationalite", "admis",
+        "choisi", "description", "createdAt", "travails", "moyenneL2", "moyenneL3",
+        // only shown to admins, removed below otherwise
+        "updatedAt", "sleeping",
+    ).all();
+
+    const users = rows.map(row => {
+        const { updatedAt, sleeping, ...user } = with_lists(row, ["contact", "nationalite", "admis", "travails"]);
+        const for_admins: Partial<{ updatedAt: Date, sleeping: boolean }> = admin ? { updatedAt, sleeping } : {};
+        return { ...user, ...for_admins };
     });
 
     return {

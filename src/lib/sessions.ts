@@ -1,5 +1,5 @@
 import type { Cookies } from "@sveltejs/kit";
-import prisma from "#lib/prisma";
+import db from "#lib/db";
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { PASSWORD_HASH_SALT } from '$app/env/private'
 
@@ -80,15 +80,7 @@ let dummy_hash: Promise<string> | undefined;
  * @param {string} pwd  password
  */
 export async function check_password(login: string, pwd: string){
-    const user = await prisma.user.findFirst({
-        where: {
-            login: login,
-        },
-        select: {
-            id: true,
-            password: true,
-        }
-    });
+    const user = await db.orm.User.where({ login }).select("id", "password").first();
     if(!user){
         // spend the same time as for a real account so logins cannot be probed by timing
         dummy_hash ??= hash_password(randomBytes(16).toString("hex"));
@@ -100,10 +92,7 @@ export async function check_password(login: string, pwd: string){
     // Vercel preview deployments share the production database: upgrading a hash there
     // would lock that user out of the production site while it still runs older code.
     if(rehash && process.env.VERCEL_ENV != "preview"){
-        await prisma.user.update({
-            where: { id: user.id },
-            data: { password: await hash_password(pwd) },
-        });
+        await db.orm.User.where({ id: user.id }).update({ password: await hash_password(pwd) });
     }
 
     return user.id;
@@ -135,15 +124,11 @@ export async function log_in_user(user_login: string, user_pwd: string){
     if(!user_id) return null;
 
     // delete all older sessions
-    await prisma.session.deleteMany({
-        where: { user_id },
-    });
+    await db.orm.Session.where({ user_id }).deleteAndCount();
 
     // create new session
     const token = new_token();
-    await prisma.session.create({
-        data: { user_id, token_hash: hash_token(token) }
-    });
+    await db.orm.Session.create({ user_id, token_hash: hash_token(token) });
     return token;
 }
 
@@ -167,22 +152,8 @@ export function set_session_cookie(cookies: Cookies, token: string){
 export async function session_get_user(cookies: Cookies){
     const token = cookies.get(SESSION_ID_COOKIE);
     if(!token) return null;
-    const rec = await prisma.session.findFirst({
-        where: { token_hash: hash_token(token) },
-        select: {
-            id: true,
-            user: { select: { // verify if is consistent with app.d.ts,},
-                id: true,
-                prenom: true,
-                nom: true,
-                admin: true,
-                login: true,
-                sleeping: true,
-            } },
-            createdAt: true,
-        }
-    });
-    if(!rec){
+    const rec = await db.orm.Session.where({ token_hash: hash_token(token) }).include("user").first();
+    if(!rec || !rec.user){
         cookies.delete(SESSION_ID_COOKIE, { path: '/' });
         return null;
     }
@@ -190,13 +161,13 @@ export async function session_get_user(cookies: Cookies){
     const now = new Date().getTime();
     const diff = now - rec.createdAt.getTime();
     if(diff > SESSION_MAX_AGE*1000){
-        await prisma.session.deleteMany({
-            where: { id: rec.id },
-        });
+        await db.orm.Session.where({ id: rec.id }).deleteAndCount();
         cookies.delete(SESSION_ID_COOKIE, { path: '/' });
         return null;
     };
-    return rec.user;
+    // keep in sync with App.Locals in app.d.ts
+    const { id, prenom, nom, admin, login, sleeping } = rec.user;
+    return { id, prenom, nom, admin, login, sleeping };
 }
 
 /**
@@ -206,9 +177,7 @@ export async function session_get_user(cookies: Cookies){
 export async function end_session(cookies: Cookies){
     const token = cookies.get(SESSION_ID_COOKIE);
     if(!token) return false;
-    await prisma.session.deleteMany({
-        where: { token_hash: hash_token(token) }
-    });
+    await db.orm.Session.where({ token_hash: hash_token(token) }).deleteAndCount();
     cookies.delete(SESSION_ID_COOKIE, { path: '/' });
     return true;
 }

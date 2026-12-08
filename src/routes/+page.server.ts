@@ -1,4 +1,5 @@
-import prisma from '#lib/prisma';
+import db from '#lib/db';
+import { MongoFieldFilter } from '@prisma/orm-mongo/query-ast/execution';
 import { end_session } from '#lib/sessions';
 import { redirect } from '@sveltejs/kit';
 
@@ -7,12 +8,11 @@ import { redirect } from '@sveltejs/kit';
 export async function load({ locals, url }) {
     return {
         streamed: {
-            members_count: prisma.user.count(),
-            ancien_count: prisma.user.count({
-                where: {
-                    grad_year: { lte: new Date().getFullYear() }
-                }
-            })
+            // real Promises: SvelteKit streams only those, and Prisma 8 results are just thenable
+            members_count: Promise.resolve(db.orm.User.select("id").all()).then(rows => rows.length),
+            ancien_count: Promise.resolve(db.orm.User
+                .where(MongoFieldFilter.lte("grad_year", new Date().getFullYear()))
+                .select("id").all()).then(rows => rows.length),
         }
     }
 }

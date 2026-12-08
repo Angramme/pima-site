@@ -1,4 +1,7 @@
-import { PrismaClient } from "@prisma/client"
+// Run by scripts/dev.js with DATABASE_URL pointing at the in-memory database.
+import { MongoClient, ObjectId } from "mongodb"
+import db from "../src/lib/db.ts"
+import { new_user } from "../src/lib/user_defaults.ts"
 import { hash_password } from "../prisma/hash_password.js"
 
 // Fake people only. Log in as admin / admin-dev-password or etudiant / etudiant-dev-password.
@@ -72,24 +75,30 @@ La transition vers l'école demande un peu d'adaptation. Le niveau en mathémati
 
 N'hésitez pas à me contacter via la page des anciens si vous visez ${choisi}, je réponds volontiers aux questions sur le concours, la vie sur le campus ou les débouchés.`
 
-export async function seed_mock_data() {
-  const prisma = new PrismaClient()
-  for (const { password, ...a } of ACCOUNTS) {
-    await prisma.user.create({
-      data: { ...a, password: await hash_password(password), email: `${a.login}@example.com`, sleeping: a.sleeping ?? false,
-        description: a.sleeping ? undefined : DESCRIPTION(a.prenom, a.choisi), public_description: !a.sleeping },
-    })
-  }
-  for (const [i, [prenom, nom, grad_year, nationalite, admis, choisi, travails, moyenneL2, moyenneL3]] of PEOPLE.entries()) {
-    const login = `${nom}-${prenom}`.toLowerCase()
-    await prisma.user.create({
-      data: {
-        login, password: "", prenom, nom, grad_year, nationalite, admis, choisi, travails, moyenneL2, moyenneL3,
-        email: `${login}@example.com`, contact: [`linkedin.com/in/${login}`], sleeping: false,
-        description: (LONG_WRITERS.has(i) ? LONG_DESCRIPTION : DESCRIPTION)(prenom, choisi), public_description: i % 3 != 0,
-      },
-    })
-  }
-  await prisma.$disconnect()
-  console.log(`[mock db] seeded ${ACCOUNTS.length + PEOPLE.length} fake users`)
+for (const { password, ...a } of ACCOUNTS) {
+  await db.orm.User.create(new_user({
+    ...a, password: await hash_password(password), email: `${a.login}@example.com`, sleeping: a.sleeping ?? false,
+    ...(a.sleeping ? {} : { description: DESCRIPTION(a.prenom, a.choisi), public_description: true }),
+  }))
 }
+for (const [i, [prenom, nom, grad_year, nationalite, admis, choisi, travails, moyenneL2, moyenneL3]] of PEOPLE.entries()) {
+  const login = `${nom}-${prenom}`.toLowerCase()
+  await db.orm.User.create(new_user({
+    login, prenom, nom, grad_year, nationalite, admis, choisi, travails, moyenneL2, moyenneL3,
+    email: `${login}@example.com`, contact: [`linkedin.com/in/${login}`], sleeping: false,
+    description: (LONG_WRITERS.has(i) ? LONG_DESCRIPTION : DESCRIPTION)(prenom, choisi), public_description: i % 3 != 0,
+  }))
+}
+
+// One account as Prisma 6 may have stored it: optional fields and lists absent, no vote lists.
+// It checks that pages cope with production's older documents.
+const raw = new MongoClient(process.env.DATABASE_URL)
+const now = new Date()
+await raw.db().collection("User").insertOne({
+  _id: new ObjectId(), login: "ancien-format", password: "", admin: false, sleeping: false, public_description: true,
+  prenom: "Ancien", grad_year: 2018, choisi: "ENS Ulm", description: DESCRIPTION("Ancien", "ENS Ulm"), createdAt: now, updatedAt: now,
+})
+await raw.close()
+
+await db.close()
+console.log(`[mock db] seeded ${ACCOUNTS.length + PEOPLE.length + 1} fake users`)

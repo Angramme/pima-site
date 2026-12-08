@@ -1,7 +1,7 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { log_in_user, set_session_cookie } from "#lib/sessions"
 import { clear_failed_logins, login_blocked, record_failed_login } from "#lib/ratelimit"
-import prisma from '#lib/prisma';
+import db from '#lib/db';
 
 /**
  * Returns the redirect target if it stays on this site, null otherwise
@@ -23,10 +23,8 @@ export async function load({ locals, url }) {
         throw redirect(302, safe_redirect(url.searchParams.get("redirect"), url) ?? "/");
     }
 
-    const admins = prisma.user.findMany({
-        where: { admin: true },
-        select: { nom: true, prenom: true, email: true }
-    });
+    // a real Promise: SvelteKit streams only those, and Prisma 8 results are just thenable
+    const admins = Promise.resolve(db.orm.User.where({ admin: true }).select("nom", "prenom", "email").all());
 
     return {
         streamed: {

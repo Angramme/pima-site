@@ -1,5 +1,6 @@
 import { error } from '@sveltejs/kit';
-import prisma from '#lib/prisma';
+import db from '#lib/db';
+import { with_lists } from '#lib/users';
 import { delete_user_dependents } from '#lib/setup_tokens';
 import { INTERNAL_ERROR } from '#lib/utils';
 import { is_object_id } from '#lib/validation';
@@ -11,37 +12,20 @@ export async function load({ params, locals, depends }) {
     // not an ObjectId: Prisma would throw, and it cannot match anyone anyway
     if(!is_object_id(params.slug)) throw error(404, "Cette personne n'est pas répertoriée");
 
-    const user = await prisma.user.findFirst({
-        where: {
-            id: params.slug,
-        },
-        select: {
-            // never show
-            password: false,
-            // show if admin
-            admin: Boolean(locals.user?.admin),
-            updatedAt: Boolean(locals.user?.admin),
-            login: Boolean(locals.user?.admin),
-            id: Boolean(locals.user?.admin),
-            // safe info
-            prenom: true,
-            nom: true,
-            email: true,
-            contact: true,
-            grad_year: true,
-            nationalite: true,
-            moyenneL2: true,
-            moyenneL3: true,
-            admis: true,
-            choisi: true,
-            travails: true,
-            description: true,
-            createdAt: true,
-        }
-    })
-    if(!user) throw error(404, "Cette personne n'est pas répertoriée");
+    const row = await db.orm.User.where({ id: params.slug }).select(
+        // never the password
+        "prenom", "nom", "email", "contact", "grad_year", "nationalite", "moyenneL2", "moyenneL3",
+        "admis", "choisi", "travails", "description", "createdAt",
+        // only shown to admins, removed below otherwise
+        "admin", "updatedAt", "login", "id",
+    ).first();
+    if(!row) throw error(404, "Cette personne n'est pas répertoriée");
+
+    const { admin, updatedAt, login, id, ...user } = with_lists(row, ["contact", "nationalite", "admis", "travails"]);
+    const for_admins: Partial<{ admin: boolean, updatedAt: Date, login: string, id: string }> =
+        locals.user?.admin ? { admin, updatedAt, login, id } : {};
     return {
-        subject: user,
+        subject: { ...user, ...for_admins },
     };
 };
 
@@ -52,12 +36,10 @@ export const actions = {
         if(!locals.user.admin) return { error: "user does not have privilages" };
         const data = await request.formData();
 
-        if(data.has("user_id") && (data.has("admin_rights_on") || data.has("admin_rights_off"))){
+        const user_id = data.get("user_id")?.toString();
+        if(is_object_id(user_id) && (data.has("admin_rights_on") || data.has("admin_rights_off"))){
             try{
-                await prisma.user.update({
-                    where: { id: data.get("user_id")?.toString() },
-                    data: { admin: data.has("admin_rights_on") }
-                });
+                await db.orm.User.where({ id: user_id }).update({ admin: data.has("admin_rights_on") });
             }catch(error){
                 console.error(error);
                 return { error: INTERNAL_ERROR }
@@ -73,14 +55,12 @@ export const actions = {
         if(!locals.user.admin) return { error: "user does not have privilages" };
         const data = await request.formData();
 
-        if(!data.has("user_id")) return { error: "invalid form data" };
+        const user_id = data.get("user_id")?.toString();
+        if(!is_object_id(user_id)) return { error: "invalid form data" };
 
         try{
-            const user_id = data.get("user_id")?.toString() ?? "";
             await delete_user_dependents(user_id);
-            await prisma.user.delete({
-                where: { id: user_id }
-            });
+            await db.orm.User.where({ id: user_id }).delete();
         }catch(error){
             console.error(error);
             return { error: INTERNAL_ERROR }

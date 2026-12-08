@@ -47,8 +47,7 @@
     }
     function removeUni(index: number) {
         if (user) {
-            user.admis.splice(index, 1);
-            user.admis = user.admis;
+            user.admis = user.admis.filter((_, i) => i != index);
         }
     }
 
@@ -61,8 +60,7 @@
     }
     function removeContact(index: number) {
         if (user) {
-            user.contact.splice(index, 1);
-            user.contact = user.contact;
+            user.contact = user.contact.filter((_, i) => i != index);
         }
     }
 
@@ -79,8 +77,7 @@
     }
     function removeNationalite(index: number) {
         if (user) {
-            user.nationalite.splice(index, 1);
-            user.nationalite = user.nationalite;
+            user.nationalite = user.nationalite.filter((_, i) => i != index);
         }
     }
 
@@ -93,8 +90,7 @@
     }
     function removeJob(index: number) {
         if (user) {
-            user.travails.splice(index, 1);
-            user.travails = user.travails;
+            user.travails = user.travails.filter((_, i) => i != index);
         }
     }
 

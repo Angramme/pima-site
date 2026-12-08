@@ -1,5 +1,6 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
+// The data model, read by Prisma 8 through prisma6Schema (prisma.config.ts).
+// Prisma 8 on MongoDB has no stored defaults and no many-to-many relations:
+// defaults are set where users are created (src/lib/users.ts), votes are plain id lists.
 
 generator client {
   provider = "prisma-client-js"
@@ -15,11 +16,11 @@ model User {
   id          String @id @default(auto()) @map("_id") @db.ObjectId
   login       String @unique
   password    String 
-  admin       Boolean @default(false) // true if has admin privilages
+  admin       Boolean // true if has admin privilages
   session     Session? // current sesion
-  sleeping    Boolean @default(true) // was the account activated by the user (ie, has the user uploaded data)
+  sleeping    Boolean // was the account activated by the user (ie, has the user uploaded data)
 
-  public_description Boolean @default(false) // true if the user wants to share their data to users without an account
+  public_description Boolean // true if the user wants to share their data to users without an account
   
   prenom      String
   nom         String?
@@ -30,19 +31,15 @@ model User {
   moyenneL2   Float?
   moyenneL3   Float?
   admis       String[] // ecoles ou admis
-  choisi      String @default("? 😴") // ecole choisie
+  choisi      String // ecole choisie
   travails    String[] // entreprises/labos ou à travaillé
-  description String @default("TODO 😴") // description parcours, conseils perso, etc
+  description String // description parcours, conseils perso, etc
   
-  upvotesIds     String[] @db.ObjectId
-  upvotedByIds   String[] @db.ObjectId
-  upvotes        User[]   @relation("UserUpvotes", fields: [upvotesIds], references: [id])
-  upvotedBy      User[]   @relation("UserUpvotes", fields: [upvotedByIds], references: [id])
+  upvotesIds     String[] @db.ObjectId // users this user upvoted
+  upvotedByIds   String[] @db.ObjectId // users who upvoted this user
 
-  downvotesIds   String[] @db.ObjectId
-  downvotedByIds String[] @db.ObjectId
-  downvotes      User[]   @relation("UserDownvotes", fields: [downvotesIds], references: [id])
-  downvotedBy    User[]   @relation("UserDownvotes", fields: [downvotedByIds], references: [id])
+  downvotesIds   String[] @db.ObjectId // users this user downvoted
+  downvotedByIds String[] @db.ObjectId // users who downvoted this user
 
   createdAt   DateTime @default(now()) // account created
   updatedAt   DateTime @updatedAt
