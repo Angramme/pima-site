@@ -88,7 +88,7 @@ const [profile] = await db
                             <>
                                 <p class="success">Création réussie ! login : {created.data.login}</p>
                                 <p>
-                                    Lien de création du mot de passe :
+                                    Lien de création du mot de passe :{" "}
                                     <code>{created.data.setup_link}</code>
                                     <CopyButton client:load text={created.data.setup_link} />
                                 </p>
