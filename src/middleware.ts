@@ -14,6 +14,13 @@ const headers = defineMiddleware(async (_, next) => {
     return response;
 });
 
+// `pnpm dev:slow`: every page and action answers late, to see the spinners (src/components/Loading.astro)
+const MOCK_DELAY = import.meta.env.DEV ? Number(process.env.MOCK_DELAY ?? 0) : 0;
+const slow = defineMiddleware(async ({ isPrerendered }, next) => {
+    if(MOCK_DELAY && !isPrerendered) await new Promise(resolve => setTimeout(resolve, MOCK_DELAY));
+    return next();
+});
+
 const authenticate = defineMiddleware(async ({ cookies, url, locals, isPrerendered, redirect }, next) => {
     // prerendered pages are built once, for nobody in particular
     locals.user = isPrerendered ? null : await session_get_user(cookies);
@@ -38,4 +45,4 @@ const global_forms = defineMiddleware(async (context, next) => {
     return context.redirect(GLOBAL_FORMS[action.name](context.url), 303);
 });
 
-export const onRequest = sequence(headers, authenticate, global_forms);
+export const onRequest = sequence(headers, slow, authenticate, global_forms);

@@ -68,7 +68,7 @@ const [profile] = await db
                     </tr>
                     <tr>
                         <td></td>
-                        <td><input type="submit" value="Changer" /></td>
+                        <td><button type="submit">Changer</button></td>
                     </tr>
                 </tbody>
             </table>
@@ -111,7 +111,7 @@ const [profile] = await db
                                 </tr>
                                 <tr>
                                     <td></td>
-                                    <td><input type="submit" value="Créer" /></td>
+                                    <td><button type="submit">Créer</button></td>
                                 </tr>
                             </tbody>
                         </table>
@@ -142,7 +142,7 @@ const [profile] = await db
                                 </tr>
                                 <tr>
                                     <td></td>
-                                    <td><input type="submit" value="Créer" /></td>
+                                    <td><button type="submit">Créer</button></td>
                                 </tr>
                             </tbody>
                         </table>
@@ -228,7 +228,7 @@ const [profile] = await db
         color: var(--muted-foreground);
         padding-right: 1.5rem;
     }
-    .account fieldset input:not([type="checkbox"]):not([type="button"]):not([type="submit"]),
+    .account fieldset input:not([type="checkbox"]):not([type="button"]),
     .account fieldset textarea {
         width: 100%;
         border: 0;
@@ -238,7 +238,6 @@ const [profile] = await db
         outline: none;
     }
     .account fieldset input[type="button"],
-    .account fieldset input[type="submit"],
     .account fieldset button {
         border: 1px solid var(--foreground);
         padding: 0.5rem 1.25rem;
@@ -247,7 +246,6 @@ const [profile] = await db
         background: transparent;
     }
     .account fieldset input[type="button"]:hover:enabled,
-    .account fieldset input[type="submit"]:hover:enabled,
     .account fieldset button:hover:enabled {
         background: var(--foreground);
         color: var(--background);
@@ -257,7 +255,8 @@ const [profile] = await db
         opacity: 0.3;
         cursor: not-allowed;
     }
-    .account .danger input[type="button"] {
+    .account .danger input[type="button"],
+    .account .danger button {
         border-color: var(--swiss-red);
         color: var(--swiss-red);
     }

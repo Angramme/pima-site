@@ -3,7 +3,7 @@
 import { actions } from "astro:actions";
 import { Plus, X } from "lucide-preact";
 import type { ComponentChildren } from "preact";
-import { useEffect, useMemo, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import { render_markdown } from "#lib/markdown";
 
 export type Profile = {
@@ -58,10 +58,20 @@ export default function ProfileForm({ profile, action, hidden }: { profile: Prof
         return () => clearTimeout(timer);
     }, [state]);
 
+    // the description box grows with its text instead of scrolling
+    const textarea = useRef<HTMLTextAreaElement>(null);
+    useLayoutEffect(() => {
+        const el = textarea.current;
+        if(!el) return;
+        el.style.height = "auto";
+        el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
+    }, [user.description]);
+
     const preview = useMemo(() => render_markdown(user.description), [user.description]);
 
     async function onSubmit(e: SubmitEvent){
         e.preventDefault();
+        if(state == "saving") return;
         setState("saving");
         const { error } = await actions.updateProfile(new FormData(e.currentTarget as HTMLFormElement));
         setError(error ? error.message : null);
@@ -142,27 +152,26 @@ export default function ProfileForm({ profile, action, hidden }: { profile: Prof
                 </div>
             </Card>
 
-            {/* the editor alone uses the full page width */}
-            <div class="wide space-y-4">
-                <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
-                    <div class="flex flex-col space-y-2">
-                        <label class={label} for="description">Description (Markdown)</label>
-                        <textarea id="description" name="description" value={user.description}
-                            onInput={(e) => set("description", e.currentTarget.value)}
-                            placeholder="Écrivez à propos de vous en utilisant le formatage Markdown..."
-                            class="min-h-[560px] w-full flex-1 border border-input bg-transparent px-3 py-2 font-mono text-sm leading-relaxed outline-none placeholder:text-muted-foreground" />
-                    </div>
-                    <div class="flex flex-col space-y-2">
-                        <span class={label}>Aperçu</span>
-                        <div class="min-h-[560px] flex-1 border p-4">
-                            <div class="max-w-[68ch] leading-relaxed" dangerouslySetInnerHTML={{ __html: preview }} />
-                        </div>
-                    </div>
+            {/* the editor alone uses the full page width: editor in columns 1–6, preview in 7–12,
+                one rule in the gutter between them (between the two rows when stacked) */}
+            <div class="wide grid grid-cols-4 gap-x-4 gap-y-12 md:grid-cols-12 md:gap-x-6">
+                <div class="col-span-4 space-y-2 md:col-span-12 lg:col-span-6">
+                    <label class={label} for="description">Description (Markdown)</label>
+                    <textarea id="description" name="description" value={user.description} ref={textarea}
+                        onInput={(e) => set("description", e.currentTarget.value)}
+                        placeholder="Écrivez à propos de vous en utilisant le formatage Markdown..."
+                        class="block min-h-60 w-full resize-none overflow-hidden border border-input bg-transparent px-3 py-2 font-mono text-sm leading-relaxed outline-none placeholder:text-muted-foreground" />
+                    <p class="text-sm text-muted-foreground">
+                        Formatage Markdown : **gras**, *italique*, `code`, [liens](url),
+                        ![images](url), ## titres, - listes.
+                    </p>
                 </div>
-                <p class="text-sm text-muted-foreground">
-                    Formatage Markdown : **gras**, *italique*, `code`, [liens](url),
-                    ![images](url), ## titres, - listes.
-                </p>
+                <div class="relative col-span-4 space-y-2 md:col-span-12 lg:col-span-6
+                    before:absolute before:inset-x-0 before:-top-6 before:h-px before:bg-rule
+                    lg:before:inset-x-auto lg:before:inset-y-0 lg:before:-left-3 lg:before:h-auto lg:before:w-px">
+                    <span class={label}>Aperçu</span>
+                    <div class="max-w-[68ch] leading-relaxed" dangerouslySetInnerHTML={{ __html: preview }} />
+                </div>
             </div>
 
             <Card>
@@ -178,9 +187,9 @@ export default function ProfileForm({ profile, action, hidden }: { profile: Prof
             </Card>
 
             <div class="flex justify-end">
-                <button type="submit" disabled={!agreed || state == "saving"}
+                <button type="submit" disabled={!agreed} aria-busy={state == "saving"}
                     class="inline-flex h-10 cursor-pointer items-center justify-center bg-primary px-8 text-sm text-primary-foreground hover:bg-primary/90 disabled:pointer-events-none disabled:opacity-50">
-                    {state == "saving" ? "Enregistrement..." : state == "saved" ? "Enregistré !" : "Enregistrer les paramètres"}
+                    {state == "saved" ? "Enregistré !" : "Enregistrer les paramètres"}
                 </button>
             </div>
         </form>

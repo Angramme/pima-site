@@ -2,6 +2,7 @@
 import "../styles/global.css";
 import Nav from "#components/Nav.astro";
 import Cookies from "#components/Cookies.astro";
+import Loading from "#components/Loading.astro";
 import GridOverlay from "#components/GridOverlay.tsx";
 
 interface Props { title?: string }
@@ -49,6 +50,7 @@ const page_name = title ?? decodeURIComponent(Astro.url.pathname.split("/").filt
                 </div>
             </footer>
             <Cookies />
+            <Loading />
             {import.meta.env.DEV && <GridOverlay client:idle />}
         </div>
     </body>

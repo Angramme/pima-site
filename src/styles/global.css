@@ -148,6 +148,26 @@
   .btn-danger {
     @apply border-swiss-red text-swiss-red hover:bg-swiss-red hover:text-white;
   }
+  /* waiting for the server (Loading.astro, or an island): the pressed link or button keeps its
+     size and colour, its label is hidden, and a ring turns in its place */
+  [aria-busy="true"] {
+    @apply pointer-events-none relative;
+  }
+  :is(a, button)[aria-busy="true"] {
+    -webkit-text-fill-color: transparent;
+    text-decoration-color: transparent;
+  }
+  :is(a, button)[aria-busy="true"] > * {
+    @apply invisible;
+  }
+  :is(a, button)[aria-busy="true"]::after,
+  .spinner {
+    content: "";
+    @apply inline-block size-[1em] shrink-0 animate-spin rounded-full border border-current border-r-transparent align-[-0.125em];
+  }
+  :is(a, button)[aria-busy="true"]::after {
+    @apply absolute top-1/2 left-1/2 -mt-[0.5em] -ml-[0.5em];
+  }
   /* underlined text field */
   .field {
     @apply w-full border-0 border-b border-rule bg-transparent py-2 text-lg outline-none focus:border-b-2;

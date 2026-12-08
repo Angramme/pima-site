@@ -3,11 +3,13 @@ import { useRef, useState } from "preact/hooks";
 
 export default function DeleteAccount({ action, error }: { action: string, error: string | null }){
     const [unlocked, setUnlocked] = useState(false);
+    const [deleting, setDeleting] = useState(false);
     const form = useRef<HTMLFormElement>(null);
 
     function delete_now(){
-        if(confirm("Voulez-vous vraiment supprimer votre compte ? Attention, cette opération n'est pas réversible."))
-            form.current?.submit();
+        if(!confirm("Voulez-vous vraiment supprimer votre compte ? Attention, cette opération n'est pas réversible.")) return;
+        setDeleting(true);
+        form.current?.submit();
     }
 
     return (
@@ -22,7 +24,7 @@ export default function DeleteAccount({ action, error }: { action: string, error
                     votre compte.
                 </p>
                 <input type="button" value="Débloquer" onClick={() => setUnlocked(true)} />
-                <input type="button" value="Supprimer ce compte" onClick={delete_now} disabled={!unlocked} />
+                <button type="button" onClick={delete_now} disabled={!unlocked} aria-busy={deleting}>Supprimer ce compte</button>
             </fieldset>
         </form>
     );

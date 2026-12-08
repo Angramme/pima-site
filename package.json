@@ -4,6 +4,7 @@
 	"private": true,
 	"scripts": {
 		"dev": "node scripts/dev.ts",
+		"dev:slow": "MOCK_DELAY=1500 node scripts/dev.ts",
 		"dev:real-db": "astro dev",
 		"build": "astro build",
 		"check": "astro check",

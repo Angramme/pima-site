@@ -11,7 +11,7 @@ pnpm install
 pnpm dev
 ```
 
-`pnpm dev` starts a throwaway in-memory Postgres (PGlite) with the real migrations and fake alumni, then `astro dev` against it. No account or `.env` is needed. Log in as `admin` / `admin-dev-password` or `etudiant` / `etudiant-dev-password`, or use the shortcuts on `/login`. `ancien-format` / `ancien-format-password` has a pre-2026 password hash. Press `g` to show the grid. `psql -h 127.0.0.1 -p 54329 -U postgres` opens the database.
+`pnpm dev` starts a throwaway in-memory Postgres (PGlite) with the real migrations and fake alumni, then `astro dev` against it. No account or `.env` is needed. Log in as `admin` / `admin-dev-password` or `etudiant` / `etudiant-dev-password`, or use the shortcuts on `/login`. `ancien-format` / `ancien-format-password` has a pre-2026 password hash. Press `g` to show the grid. `pnpm dev:slow` delays every page and action by 1.5 s (`MOCK_DELAY=<ms> pnpm dev` for another delay), to see the loading spinners. `psql -h 127.0.0.1 -p 54329 -U postgres` opens the database.
 
 `pnpm check` type-checks everything, `pnpm build` builds for Vercel, `pnpm banners` re-renders the banner prints.
 

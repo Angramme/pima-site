@@ -12,7 +12,7 @@ export default function Votes(props: { id: string | null, upvotes: number, downv
         down: props.downvotes - (props.mine == "down" ? 1 : 0),
     });
     const [mine, setMine] = useState<Vote>(props.mine);
-    const [busy, setBusy] = useState(false);
+    const [busy, setBusy] = useState<"up" | "down" | null>(null);
 
     const up = others.up + (mine == "up" ? 1 : 0);
     const down = others.down + (mine == "down" ? 1 : 0);
@@ -23,10 +23,10 @@ export default function Votes(props: { id: string | null, upvotes: number, downv
         const next = mine == clicked ? null : clicked;
         const before = mine;
         setMine(next);
-        setBusy(true);
+        setBusy(clicked);
         const { error } = await actions.vote({ id: props.id, vote: next });
         if(error) setMine(before);
-        setBusy(false);
+        setBusy(null);
     }
 
     const button = (kind: "up" | "down") => {
@@ -41,7 +41,7 @@ export default function Votes(props: { id: string | null, upvotes: number, downv
                 aria-label={label}
                 title={props.id ? label : "Connectez-vous pour voter"}
                 class={`grid cursor-pointer place-items-center text-muted-foreground enabled:hover:text-foreground disabled:cursor-default ${mine == kind ? "text-foreground" : ""}`}
-            ><Icon class="size-4" strokeWidth={1.5} /></button>
+            >{busy == kind ? <span class="spinner text-xs" /> : <Icon class="size-4" strokeWidth={1.5} />}</button>
         );
     };
 
