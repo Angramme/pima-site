@@ -35,7 +35,8 @@ const page_name = title ?? decodeURIComponent(Astro.url.pathname.split("/").filt
                     </div>
                 </div>
             )}
-            <main class="wrap grow pb-32">
+            <!-- at least a screen tall: the footer always starts below the fold -->
+            <main class="wrap min-h-svh grow pb-32">
                 <slot />
             </main>
             <footer class="wrap">

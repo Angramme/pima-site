@@ -28,6 +28,8 @@ Changing the schema: edit `src/lib/db/schema.ts`, then `pnpm db:generate` and co
 
 Applying migrations to Supabase: `DATABASE_URL=<session pooler URL, port 5432> pnpm db:migrate`.
 
+The Supabase project is in Paris (eu-west-3), and `vercel.json` runs the site's functions in Paris too (`cdg1`): every query is a round trip between the two, so they must stay together.
+
 Every table has row level security on and no policies, so Supabase's Data API (the anon and authenticated keys) sees nothing. The site connects as the database owner.
 
 Environment variables on Vercel:
