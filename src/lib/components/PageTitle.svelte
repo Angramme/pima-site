@@ -16,7 +16,8 @@
         </div>
         <!-- negative margins on a wrapper widen it to the page edge without widening the grid track -->
         <div class="col-span-4 -mx-4 mt-12 md:col-start-8 md:col-span-5 md:row-start-1 md:mx-0 md:mt-0 md:-mr-8 lg:-mr-12">
-            <img src={banner} alt="" class="aspect-[3/2] w-full object-cover md:aspect-auto md:h-full" />
+            <!-- black and white with a little extra contrast, like a print rather than a desaturated photo -->
+            <img src={banner} alt="" class="aspect-[3/2] w-full object-cover grayscale contrast-[1.15] brightness-[1.03] md:aspect-auto md:h-full" />
         </div>
     </header>
 {:else}
