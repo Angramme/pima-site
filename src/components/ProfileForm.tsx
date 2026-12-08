@@ -1,7 +1,8 @@
 // "Profil": the profile form, with lists edited as chips and a live Markdown preview.
-// Saves through actions.updateProfile without leaving the page; without JavaScript it is a plain form.
+// Saves itself through actions.updateProfile shortly after each change, with a status in the corner;
+// without JavaScript it is a plain form with a save button.
 import { actions } from "astro:actions";
-import { Plus, X } from "lucide-preact";
+import { Check, Plus, X } from "lucide-preact";
 import type { ComponentChildren } from "preact";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import { render_markdown } from "#lib/markdown";
@@ -42,21 +43,71 @@ function Field(props: { id: string, label: string, value: string | number | null
     );
 }
 
-/** @param hidden the account is still hidden: saving shows it, and the page reloads to drop the notice */
+const AUTOSAVE_DELAY_MS = 800;
+
+type Status = "idle" | "saving" | "saved" | "error" | "no_consent";
+
+/**
+ * @param hidden the account is still hidden: the first save shows it (it needs the agreement ticked),
+ * and the page reloads to drop the notice. A visible account has agreed before, so the box starts ticked.
+ */
 export default function ProfileForm({ profile, action, hidden }: { profile: Profile, action: string, hidden: boolean }){
     const [user, setUser] = useState(profile);
-    const [agreed, setAgreed] = useState(false);
-    const [state, setState] = useState<"idle" | "saving" | "saved">("idle");
+    const [agreed, setAgreed] = useState(!hidden);
+    const [status, setStatus] = useState<Status>("idle");
     const [error, setError] = useState<string | null>(null);
     const [drafts, setDrafts] = useState<Record<ListKey, string>>({ admis: "", contact: "", nationalite: "", travails: "" });
+    // until hydration, the form is the plain one with its save button
+    const [hydrated, setHydrated] = useState(false);
+    useEffect(() => setHydrated(true), []);
 
     const set = <K extends keyof Profile>(k: K, v: Profile[K]) => setUser(u => ({ ...u, [k]: v }));
 
+    // Autosave. `edits` counts changes; a save that finds more edits than it started with saves again,
+    // so the last change always reaches the server, and only one request runs at a time.
+    const form = useRef<HTMLFormElement>(null);
+    const edits = useRef(0);
+    const saving = useRef(false);
+    const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+    const unsaved = useRef(false);
+
+    async function save(){
+        clearTimeout(timer.current);
+        if(saving.current || !form.current) return;
+        if(!form.current.legal_agreement.checked){ setStatus("no_consent"); return; }
+        saving.current = true;
+        setStatus("saving");
+        const started = edits.current;
+        const { error } = await actions.updateProfile(new FormData(form.current));
+        saving.current = false;
+        if(error){
+            setError(error.message);
+            setStatus("error");
+            return; // kept unsaved: the next change tries again
+        }
+        if(edits.current != started) return save();
+        unsaved.current = false;
+        setError(null);
+        setStatus("saved");
+        if(hidden) location.reload();
+    }
+
+    const first_render = useRef(true);
     useEffect(() => {
-        if(state != "saved") return;
-        const timer = setTimeout(() => setState("idle"), 2000);
-        return () => clearTimeout(timer);
-    }, [state]);
+        if(first_render.current){ first_render.current = false; return; }
+        edits.current++;
+        unsaved.current = true;
+        setStatus(agreed ? "saving" : "no_consent");
+        clearTimeout(timer.current);
+        if(agreed) timer.current = setTimeout(save, AUTOSAVE_DELAY_MS);
+    }, [user, agreed]);
+
+    // leaving with a change not yet saved: the browser asks first
+    useEffect(() => {
+        const warn = (e: BeforeUnloadEvent) => { if(unsaved.current) e.preventDefault(); };
+        addEventListener("beforeunload", warn);
+        return () => removeEventListener("beforeunload", warn);
+    }, []);
 
     // the description box grows with its text instead of scrolling
     const textarea = useRef<HTMLTextAreaElement>(null);
@@ -69,14 +120,10 @@ export default function ProfileForm({ profile, action, hidden }: { profile: Prof
 
     const preview = useMemo(() => render_markdown(user.description), [user.description]);
 
-    async function onSubmit(e: SubmitEvent){
+    // Enter in a field: save now rather than after the delay
+    function onSubmit(e: SubmitEvent){
         e.preventDefault();
-        if(state == "saving") return;
-        setState("saving");
-        const { error } = await actions.updateProfile(new FormData(e.currentTarget as HTMLFormElement));
-        setError(error ? error.message : null);
-        setState(error ? "idle" : "saved");
-        if(!error && hidden) location.reload();
+        save();
     }
 
     function List({ k, title, placeholder }: { k: ListKey, title: string, placeholder: string }){
@@ -114,8 +161,7 @@ export default function ProfileForm({ profile, action, hidden }: { profile: Prof
     }
 
     return (
-        <form method="POST" action={action} onSubmit={onSubmit} class="account-form wide">
-            {error && <p class="error">Erreur de mise à jour : {error}</p>}
+        <form ref={form} method="POST" action={action} onSubmit={onSubmit} class="account-form wide">
 
             <Card title="Informations personnelles" description="Informations de base vous concernant">
                 <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
@@ -186,12 +232,34 @@ export default function ProfileForm({ profile, action, hidden }: { profile: Prof
                 </div>
             </Card>
 
-            <div class="flex justify-end">
-                <button type="submit" disabled={!agreed} aria-busy={state == "saving"}
-                    class="inline-flex h-10 cursor-pointer items-center justify-center bg-primary px-8 text-sm text-primary-foreground hover:bg-primary/90 disabled:pointer-events-none disabled:opacity-50">
-                    {state == "saved" ? "Enregistré !" : "Enregistrer les paramètres"}
-                </button>
-            </div>
+            {hydrated ? <SaveStatus status={status} error={error} /> : (
+                <div class="flex justify-end">
+                    <button type="submit"
+                        class="inline-flex h-10 cursor-pointer items-center justify-center bg-primary px-8 text-sm text-primary-foreground hover:bg-primary/90">
+                        Enregistrer les paramètres
+                    </button>
+                </div>
+            )}
         </form>
+    );
+}
+
+/** In the bottom right corner, on the page gutter, while the profile is being edited */
+function SaveStatus({ status, error }: { status: Status, error: string | null }){
+    const text = {
+        idle: "Enregistrement automatique",
+        saving: "Enregistrement…",
+        saved: "Enregistré",
+        error: `Non enregistré : ${error}`,
+        no_consent: "Cochez l'accord en bas de la page pour enregistrer",
+    }[status];
+    return (
+        <p role="status" aria-live="polite"
+            class={`fixed right-4 bottom-4 z-40 flex max-w-[calc(100vw-2rem)] items-center gap-2 bg-background py-1 text-sm md:right-8 lg:right-12
+                ${status == "error" ? "text-swiss-red" : status == "saved" ? "text-foreground" : "text-muted-foreground"}`}>
+            {status == "saving" && <span class="spinner" />}
+            {status == "saved" && <Check class="size-4" strokeWidth={1.5} />}
+            {text}
+        </p>
     );
 }
