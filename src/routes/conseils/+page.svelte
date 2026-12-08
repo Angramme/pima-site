@@ -1,8 +1,8 @@
 <script lang="ts">
-    import Banner from "$lib/components/Banner.svelte";
+    import Banner from "#lib/components/Banner.svelte";
     import { getContext } from "svelte";
     import type { Writable } from "svelte/store";
-    import Conseil from "$lib/components/Conseil.svelte";
+    import Conseil from "#lib/components/Conseil.svelte";
 
     let { data } = $props();
 

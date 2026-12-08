@@ -1,8 +1,8 @@
 <script lang="ts">
     import { getContext } from "svelte";
-    import { page } from "$app/stores";
+    import { page } from "$app/state";
     import type { Writable } from "svelte/store";
-    import { Button } from "$lib/components/ui/button/index.js";
+    import { Button } from "#lib/components/ui/button/index.js";
 
     const pages: string[][] = [
         ["/", "accueil"],
@@ -30,7 +30,7 @@
                     data-sveltekit-preload-data="off"
                     data-sveltekit-preload-code="off"
                     href={link}
-                    class="m-[5px] p-1 text-lg font-normal no-underline {$page
+                    class="m-[5px] p-1 text-lg font-normal no-underline {page
                         .url.pathname == link
                         ? 'bg-foreground text-background'
                         : ''}"

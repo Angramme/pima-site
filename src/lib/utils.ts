@@ -1,5 +1,5 @@
 import { marked, type MarkedOptions } from "marked";
-import { browser } from '$app/environment';
+import { browser } from '$app/env';
 // import * as DOMPurify from 'dompurify';
 
 export const generate_password = (
@@ -56,5 +56,5 @@ export function capFirst(str: string): string {
 export async function display_mardkown(str: string | undefined, options: MarkedOptions | undefined = undefined): Promise<string> {
     if(str == undefined) return "???";
     const m = (await import("dompurify")).default;
-    return browser ? m.sanitize(marked(str, options)) : "not browser";
+    return browser ? m.sanitize(marked.parse(str, { ...options, async: false })) : "not browser";
 }

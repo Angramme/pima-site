@@ -1,7 +1,7 @@
 import type { Cookies } from "@sveltejs/kit";
-import prisma from "$lib/prisma";
+import prisma from "#lib/prisma";
 import { createHash } from 'node:crypto';
-import { PASSWORD_HASH_SALT } from '$env/static/private'
+import { PASSWORD_HASH_SALT } from '$app/env/private'
 
 const SESSION_ID_COOKIE = "sessionID";
 

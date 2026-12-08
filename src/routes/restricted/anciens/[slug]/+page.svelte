@@ -1,13 +1,13 @@
 <script lang="ts">
     import { enhance } from "$app/forms";
-    import Markdown from "$lib/components/Markdown.svelte";
+    import Markdown from "#lib/components/Markdown.svelte";
     import {
         Card,
         CardContent,
         CardHeader,
         CardTitle,
-    } from "$lib/components/ui/card";
-    import { Badge } from "$lib/components/ui/badge";
+    } from "#lib/components/ui/card";
+    import { Badge } from "#lib/components/ui/badge";
     import {
         UserIcon,
         Mail,

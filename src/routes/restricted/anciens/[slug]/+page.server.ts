@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import prisma from '$lib/prisma';
+import prisma from '#lib/prisma';
 
 /** @type {import('./$types').PageServerLoad} */
 export function load({ params, locals, depends }) {

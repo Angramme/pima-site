@@ -1,5 +1,5 @@
 import { createTransport, getTestMessageUrl } from "nodemailer";
-import { SMTP_USER, SMTP_PWD } from '$env/static/private'
+import { SMTP_USER, SMTP_PWD } from '$app/env/private'
 import { capFirst } from "./utils";
 
 

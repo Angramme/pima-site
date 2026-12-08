@@ -21,7 +21,7 @@
 </script>
 
 <script>
-	import { cn } from "$lib/util.js";
+	import { cn } from "#lib/util.js";
 
 	let {
 		ref = $bindable(null),

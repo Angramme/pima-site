@@ -1,8 +1,8 @@
 <script lang="ts">
-    import Markdown from "$lib/components/Markdown.svelte";
-    import { Button } from "$lib/components/ui/button";
-    import { Card, CardContent, CardHeader } from "$lib/components/ui/card";
-    import { Badge } from "$lib/components/ui/badge";
+    import Markdown from "#lib/components/Markdown.svelte";
+    import { Button } from "#lib/components/ui/button";
+    import { Card, CardContent, CardHeader } from "#lib/components/ui/card";
+    import { Badge } from "#lib/components/ui/badge";
     import {
         ChevronUp,
         ChevronDown,

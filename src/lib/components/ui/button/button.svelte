@@ -1,5 +1,5 @@
 <script module>
-	import { cn } from "$lib/util.js";
+	import { cn } from "#lib/util.js";
 	import { tv } from "tailwind-variants";
 
 	export const buttonVariants = tv({

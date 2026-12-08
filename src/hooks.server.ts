@@ -1,4 +1,4 @@
-import { session_get_user } from "$lib/sessions"
+import { session_get_user } from "#lib/sessions"
 
 /** @type {import('@sveltejs/kit').Handle} */
 export async function handle({ event, resolve }) {

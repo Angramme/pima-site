@@ -1,7 +1,7 @@
 <script lang="ts">
-    import { page } from '$app/stores';
-    import Cookies from '$lib/components/Cookies.svelte';
-    import Nav from '$lib/components/Nav.svelte';
+    import { page } from '$app/state';
+    import Cookies from '#lib/components/Cookies.svelte';
+    import Nav from '#lib/components/Nav.svelte';
     import { setContext } from 'svelte';
     import { writable } from 'svelte/store';
     import "../app.css";
@@ -20,7 +20,7 @@
 </script>
 
 <svelte:head>
-    <title>Æ PIMA : {$page.url.pathname.split("/").at(-1)}</title> 
+    <title>Æ PIMA : {page.url.pathname.split("/").at(-1)}</title> 
 </svelte:head>
 
 <div class="relative min-h-screen max-w-6xl mx-auto flex flex-col pt-[90px] font-['Roboto_Condensed',sans-serif]">

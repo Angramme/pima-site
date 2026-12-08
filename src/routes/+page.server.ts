@@ -1,5 +1,5 @@
-import prisma from '$lib/prisma';
-import { end_session } from '$lib/sessions';
+import prisma from '#lib/prisma';
+import { end_session } from '#lib/sessions';
 import { redirect } from '@sveltejs/kit';
 
 

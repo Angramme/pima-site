@@ -1,6 +1,6 @@
 import { fail, redirect } from '@sveltejs/kit';
-import { log_in_user } from "$lib/sessions"
-import prisma from '$lib/prisma';
+import { log_in_user } from "#lib/sessions"
+import prisma from '#lib/prisma';
 
 /** @type {import('./$types').PageServerLoad} */
 export async function load({ locals, url }) {

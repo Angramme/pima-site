@@ -1,6 +1,6 @@
 <script lang="ts">
     import { enhance } from '$app/forms';
-    import { page } from '$app/stores';
+    import { page } from '$app/state';
     import { getContext } from 'svelte';
     import type { Writable } from 'svelte/store';
 
@@ -9,7 +9,7 @@
     const cookies_accepted = getContext<Writable<boolean>>('cookies_accepted');
 </script>
 
-{#if (!$cookies_accepted) && !$page.url.pathname.startsWith("/reglementation")}
+{#if (!$cookies_accepted) && !page.url.pathname.startsWith("/reglementation")}
     <div class="cookies">
         <div> 
             <h2>Cookies</h2>

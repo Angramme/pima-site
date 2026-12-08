@@ -1,6 +1,6 @@
 <script>
 	import { Label as LabelPrimitive } from "bits-ui";
-	import { cn } from "$lib/util.js";
+	import { cn } from "#lib/util.js";
 
 	let {
 		ref = $bindable(null),

@@ -1,8 +1,8 @@
-import prisma from '$lib/prisma';
-import { check_password, end_session, hash_password } from '$lib/sessions';
-import { capFirst, generate_password, zip } from '$lib/utils';
+import prisma from '#lib/prisma';
+import { check_password, end_session, hash_password } from '#lib/sessions';
+import { capFirst, generate_password, zip } from '#lib/utils';
 import { redirect } from '@sveltejs/kit';
-import { sendCreationMail } from '$lib/mail';
+import { sendCreationMail } from '#lib/mail';
 
 /** @type {import('./$types').PageServerLoad} */
 export async function load({ locals, depends }) {

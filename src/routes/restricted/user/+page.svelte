@@ -1,22 +1,22 @@
 <script lang="ts">
     import { enhance } from "$app/forms";
     import { invalidate } from "$app/navigation";
-    import Banner from "$lib/components/Banner.svelte";
-    import Markdown from "$lib/components/Markdown.svelte";
-    import { generate_password } from "$lib/utils";
-    import { Button } from "$lib/components/ui/button";
-    import { Input } from "$lib/components/ui/input";
-    import { Label } from "$lib/components/ui/label";
-    import { Textarea } from "$lib/components/ui/textarea";
-    import { Checkbox } from "$lib/components/ui/checkbox";
+    import Banner from "#lib/components/Banner.svelte";
+    import Markdown from "#lib/components/Markdown.svelte";
+    import { generate_password } from "#lib/utils";
+    import { Button } from "#lib/components/ui/button";
+    import { Input } from "#lib/components/ui/input";
+    import { Label } from "#lib/components/ui/label";
+    import { Textarea } from "#lib/components/ui/textarea";
+    import { Checkbox } from "#lib/components/ui/checkbox";
     import {
         Card,
         CardContent,
         CardDescription,
         CardHeader,
         CardTitle,
-    } from "$lib/components/ui/card";
-    import { Badge } from "$lib/components/ui/badge";
+    } from "#lib/components/ui/card";
+    import { Badge } from "#lib/components/ui/badge";
     import { X, Plus } from "@lucide/svelte";
     import type { PageData, ActionData } from "./$types.js";
 

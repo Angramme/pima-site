@@ -1,6 +1,6 @@
 <script lang="ts">
-    // import links from "$data/external-links.json";
-    import Banner from "$lib/components/Banner.svelte";
+    // import links from "#data/external-links.json";
+    import Banner from "#lib/components/Banner.svelte";
     import { LockIcon } from "@lucide/svelte"
     import {
         Card,
@@ -8,7 +8,7 @@
         CardDescription,
         CardHeader,
         CardTitle,
-    } from "$lib/components/ui/card";
+    } from "#lib/components/ui/card";
     // import { MessageCircle, Linkedin, FolderOpen, Lock } from "@lucide/svelte";
 
     let links = [

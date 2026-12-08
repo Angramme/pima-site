@@ -1,4 +1,4 @@
-import prisma from '$lib/prisma'
+import prisma from '#lib/prisma'
 
 /** @type {import('./$types').PageServerLoad} */
 export async function load({ locals, depends }) {

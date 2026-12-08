@@ -1,5 +1,5 @@
 import { redirect, error } from '@sveltejs/kit';
-import links_r from "$data/external-links.json"
+import links_r from "#data/external-links.json"
 
 const links = Object.assign({}, ...Object.values(links_r));
 

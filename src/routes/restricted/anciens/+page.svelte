@@ -1,12 +1,12 @@
 <script lang="ts">
-    // import anciens_r from "$data/contact-anciens.json"
+    // import anciens_r from "#data/contact-anciens.json"
 
-    import Banner from "$lib/components/Banner.svelte";
-    import { parse_ast, ast_match } from "$lib/search";
+    import Banner from "#lib/components/Banner.svelte";
+    import { parse_ast, ast_match } from "#lib/search";
     import { Search } from "@lucide/svelte"
-    import { Input } from "$lib/components/ui/input"
-    import { Card, CardContent, CardHeader, CardTitle } from "$lib/components/ui/card"
-    import { Badge } from "$lib/components/ui/badge"
+    import { Input } from "#lib/components/ui/input"
+    import { Card, CardContent, CardHeader, CardTitle } from "#lib/components/ui/card"
+    import { Badge } from "#lib/components/ui/badge"
 
     export let data: import('./$types').PageData;
 
