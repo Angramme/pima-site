@@ -3,7 +3,8 @@
 	"version": "0.0.1",
 	"private": true,
 	"scripts": {
-		"dev": "vite dev",
+		"dev": "node scripts/dev.js",
+		"dev:real-db": "vite dev",
 		"build": "prisma generate && vite build",
 		"preview": "vite preview",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./jsconfig.json",
@@ -15,6 +16,7 @@
 		"@lucide/svelte": "^1.88.0",
 		"bits-ui": "^2.24.0",
 		"clsx": "^2.1.1",
+		"mongodb-memory-server": "^11.4.0",
 		"prisma": "^6.19.3",
 		"tailwind-merge": "^3.7.3",
 		"tailwind-variants": "^4.1.0",
