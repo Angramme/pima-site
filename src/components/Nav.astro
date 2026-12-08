@@ -35,7 +35,7 @@ const link_class = (link: string) => `no-underline ${is_current(link) ? "" : "te
                         href="/restricted/user"
                         aria-current={is_current("/restricted/user") ? "page" : undefined}
                         class={link_class("/restricted/user")}
-                    >Mes informations</a>
+                    >Mon profil</a>
                     <form method="POST" action={actions.logout}>
                         <button type="submit" class="cursor-pointer text-muted-foreground hover:text-foreground">Déconnexion</button>
                     </form>

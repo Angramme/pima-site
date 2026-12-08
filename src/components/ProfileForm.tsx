@@ -1,4 +1,4 @@
-// "Mes informations": the profile form, with lists edited as chips and a live Markdown preview.
+// "Mon profil": the profile form, with lists edited as chips and a live Markdown preview.
 // Saves through actions.updateProfile without leaving the page; without JavaScript it is a plain form.
 import { actions } from "astro:actions";
 import { Plus, X } from "lucide-preact";

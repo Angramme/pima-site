@@ -230,7 +230,7 @@ export const server = {
             const me = admin(context);
             const id = text(data, "user_id");
             if(!is_id(id)) throw fail("Formulaire invalide.");
-            if(id == me.id) throw fail("Supprimez votre propre compte depuis « Mes informations ».");
+            if(id == me.id) throw fail("Supprimez votre propre compte depuis « Mon profil ».");
             // admins must lose their rights first, as the page asks
             const [deleted] = await write(() => db.delete(users).where(and(eq(users.id, id), eq(users.admin, false))).returning({ id: users.id }));
             if(!deleted) throw fail("Retirez d'abord ses droits d'administrateur.");
