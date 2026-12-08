@@ -7,17 +7,17 @@
 
     const renderer: RendererObject = {
         heading({ tokens }) {
-            return `<h1 class="text-2xl mt-4">${this.parser.parseInline(tokens)}</h1>`;
+            return `<h3 class="mt-8 mb-3 text-lg first:mt-0">${this.parser.parseInline(tokens)}</h3>`;
         },
         hr() {
-            return '<div style="text-align: center; margin: 1rem;">§</div>';
+            return '<div class="my-8"></div>';
         },
         paragraph({ tokens }) {
-            return `<div class="my-4">${this.parser.parseInline(tokens)}</div>`;
+            return `<p class="my-4 first:mt-0">${this.parser.parseInline(tokens)}</p>`;
         },
         list({ items }) {
             const body = items.map((item) => this.listitem(item)).join("");
-            return `<ul class="list-decimal ml-4 mb-3">${body}</ul>`;
+            return `<ul class="my-4 list-disc pl-5">${body}</ul>`;
         },
     };
 
@@ -33,7 +33,7 @@
 </script>
 
 {#if renderedHtml === undefined}
-    <div>[Chargement et sanitation de Markdown...]</div>
+    <div class="text-muted-foreground">Chargement…</div>
 {:else}
-    <p class="h-full">{@html renderedHtml}</p>
+    <div class="max-w-[68ch] leading-relaxed">{@html renderedHtml}</div>
 {/if}

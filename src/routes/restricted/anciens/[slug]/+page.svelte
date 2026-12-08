@@ -1,30 +1,14 @@
 <script lang="ts">
     import { enhance } from "$app/forms";
     import Markdown from "#lib/components/Markdown.svelte";
-    import {
-        Card,
-        CardContent,
-        CardHeader,
-        CardTitle,
-    } from "#lib/components/ui/card";
-    import { Badge } from "#lib/components/ui/badge";
-    import {
-        UserIcon,
-        Mail,
-        GraduationCap,
-        Globe,
-        Award,
-        Briefcase,
-        Calendar,
-    } from "@lucide/svelte";
 
     let { data, form } = $props();
     let profile = $derived(data.subject);
 
-    let user_input: string | undefined = $state("user login");
+    let user_input: string | undefined = $state("");
 
     function formatDate(dateString: string | Date | null | undefined): string {
-        if (!dateString) return "N/A";
+        if (!dateString) return "—";
         return new Date(dateString).toLocaleDateString("fr-FR", {
             year: "numeric",
             month: "long",
@@ -33,320 +17,106 @@
     }
 </script>
 
+{#snippet row(label: string, children: import("svelte").Snippet)}
+    <div class="swiss-grid py-4">
+        <dt class="col-span-4 mb-1 text-muted-foreground md:col-span-3 md:mb-0">{label}</dt>
+        <dd class="col-span-4 md:col-span-9">{@render children()}</dd>
+    </div>
+{/snippet}
+
 {#await profile}
-    <p>Loading...</p>
+    <p class="py-12 text-muted-foreground">Chargement…</p>
 {:then profile}
     {#if profile}
-        <div class="mx-auto space-y-6">
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div class="grid grid-cols-1 gap-6">
-                    <!-- Header Section -->
-                    <Card class="">
-                        <CardHeader class="pb-4">
-                            <div class="flex items-center gap-4">
-                                <div
-                                    class="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center"
-                                >
-                                    <UserIcon class="w-8 h-8 text-primary" />
-                                </div>
-                                <div class="flex-1">
-                                    <CardTitle class="text-2xl font-bold">
-                                        {profile.prenom}
-                                        {profile.nom}
-                                        {#if profile.admin}
-                                            <Badge
-                                                href={null}
-                                                variant="outline"
-                                                class="ml-2"
-                                            >
-                                                Administrateur
-                                            </Badge>
-                                        {/if}
-                                    </CardTitle>
-                                    <p class="text-muted-foreground">
-                                        @{profile.login}
-                                    </p>
-                                </div>
-                            </div>
-                        </CardHeader>
-                    </Card>
-
-                    <!-- Contact Information -->
-                    <Card class="">
-                        <CardHeader class="">
-                            <CardTitle class="flex items-center gap-2">
-                                <Mail class="w-5 h-5" />
-                                Informations de Contact
-                            </CardTitle>
-                        </CardHeader>
-                        <CardContent class="space-y-3">
-                            {#if profile.email}
-                                <div>
-                                    <p
-                                        class="text-sm font-medium text-muted-foreground"
-                                    >
-                                        Email
-                                    </p>
-                                    <p class="text-sm">{profile.email}</p>
-                                </div>
-                            {/if}
-                            {#if profile.contact && profile.contact.length > 0}
-                                <div>
-                                    <p
-                                        class="text-sm font-medium text-muted-foreground"
-                                    >
-                                        Coordonnées
-                                    </p>
-                                    <div class="space-y-1">
-                                        {#each profile.contact as contact}
-                                            <p class="text-sm">{contact}</p>
-                                        {/each}
-                                    </div>
-                                </div>
-                            {/if}
-                            {#if profile.nationalite && profile.nationalite.length > 0}
-                                <div>
-                                    <p
-                                        class="text-sm font-medium text-muted-foreground mb-2"
-                                    >
-                                        Nationalité
-                                    </p>
-                                    <div class="flex flex-wrap gap-1">
-                                        {#each profile.nationalite as nat}
-                                            <Badge
-                                                href={null}
-                                                variant="outline"
-                                                class="text-xs"
-                                            >
-                                                <Globe class="w-3 h-3 mr-1" />
-                                                {nat}
-                                            </Badge>
-                                        {/each}
-                                    </div>
-                                </div>
-                            {/if}
-                        </CardContent>
-                    </Card>
-
-                    <!-- Account Information -->
-                    <Card class="">
-                        <CardHeader class="">
-                            <CardTitle class="flex items-center gap-2">
-                                <Calendar class="w-5 h-5" />
-                                Informations du Compte
-                            </CardTitle>
-                        </CardHeader>
-                        <CardContent class="space-y-3">
-                            <div>
-                                <p
-                                    class="text-sm font-medium text-muted-foreground"
-                                >
-                                    Compte Créé
-                                </p>
-                                <p class="text-sm">
-                                    {formatDate(profile.createdAt)}
-                                </p>
-                            </div>
-                            <div>
-                                <p
-                                    class="text-sm font-medium text-muted-foreground"
-                                >
-                                    Dernière Mise à Jour
-                                </p>
-                                <p class="text-sm">
-                                    {formatDate(profile.updatedAt)}
-                                </p>
-                            </div>
-                        </CardContent>
-                    </Card>
-                </div>
-
-                <div class="grid grid-cols-1 gap-6">
-                    <!-- Academic Information -->
-                    <Card class="">
-                        <CardHeader class="">
-                            <CardTitle class="flex items-center gap-2">
-                                <GraduationCap class="w-5 h-5" />
-                                Informations Académiques
-                            </CardTitle>
-                        </CardHeader>
-                        <CardContent class="space-y-3">
-                            <div>
-                                <p
-                                    class="text-sm font-medium text-muted-foreground"
-                                >
-                                    Année de Diplôme
-                                </p>
-                                <p class="text-sm">{profile.grad_year}</p>
-                            </div>
-
-                            {#if profile.moyenneL2 !== null || profile.moyenneL3 !== null}
-                                <div>
-                                    <p
-                                        class="text-sm font-medium text-muted-foreground mb-2"
-                                    >
-                                        Moyennes Académiques
-                                    </p>
-                                    <div class="space-y-1">
-                                        {#if profile.moyenneL2 !== null}
-                                            <div class="flex justify-between">
-                                                <span class="text-sm"
-                                                    >Moyenne L2 :</span
-                                                >
-                                                <Badge
-                                                    href={null}
-                                                    variant="secondary"
-                                                    class=""
-                                                    >{profile.moyenneL2}/20</Badge
-                                                >
-                                            </div>
-                                        {/if}
-                                        {#if profile.moyenneL3 !== null}
-                                            <div class="flex justify-between">
-                                                <span class="text-sm"
-                                                    >Moyenne L3 :</span
-                                                >
-                                                <Badge
-                                                    href={null}
-                                                    variant="secondary"
-                                                    class=""
-                                                    >{profile.moyenneL3}/20</Badge
-                                                >
-                                            </div>
-                                        {/if}
-                                    </div>
-                                </div>
-                            {/if}
-
-                            {#if profile.admis && profile.admis.length > 0}
-                                <div>
-                                    <p
-                                        class="text-sm font-medium text-muted-foreground mb-2"
-                                    >
-                                        Programmes Admis
-                                    </p>
-                                    <div class="space-y-1">
-                                        {#each profile.admis as program}
-                                            <Badge
-                                                href={null}
-                                                variant="outline"
-                                                class="mr-1 mb-1"
-                                            >
-                                                <Award class="w-3 h-3 mr-1" />
-                                                {program}
-                                            </Badge>
-                                        {/each}
-                                    </div>
-                                </div>
-                            {/if}
-
-                            <div>
-                                <p
-                                    class="text-sm font-medium text-muted-foreground"
-                                >
-                                    Programme Choisi
-                                </p>
-                                <Badge
-                                    href={null}
-                                    variant="outline"
-                                    class="mt-1"
-                                >
-                                    <Award class="w-3 h-3 mr-1" />
-                                    {profile.choisi}
-                                </Badge>
-                            </div>
-                        </CardContent>
-                    </Card>
-
-                    <!-- Professional Experience -->
-                    {#if profile.travails && profile.travails.length > 0}
-                        <Card class="">
-                            <CardHeader class="">
-                                <CardTitle class="flex items-center gap-2">
-                                    <Briefcase class="w-5 h-5" />
-                                    Expérience Professionnelle
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent class="">
-                                <div class="flex flex-wrap gap-2">
-                                    {#each profile.travails as job}
-                                        <Badge
-                                            href={null}
-                                            variant="outline"
-                                            class=""
-                                        >
-                                            {job}
-                                        </Badge>
-                                    {/each}
-                                </div>
-                            </CardContent>
-                        </Card>
-                    {/if}
-                </div>
+        <header class="swiss-grid pt-24 pb-12 md:pt-40">
+            <div class="col-span-4 mb-6 md:col-span-3 md:mb-0 md:pt-3">
+                <a href="/restricted/anciens" class="label no-underline">← Anciens</a>
             </div>
+            <div class="col-span-4 md:col-span-9">
+                <h1 class="display">{profile.prenom} {profile.nom ?? ""}</h1>
+                <p class="mt-4">
+                    {profile.choisi}
+                    <span class="text-muted-foreground">· Promotion {profile.grad_year}</span>
+                </p>
+                {#if profile.admin}<p class="mt-2 text-sm text-muted-foreground">Administrateur</p>{/if}
+                {#if profile.login}<p class="mt-2 font-mono text-sm text-muted-foreground">{profile.login}</p>{/if}
+            </div>
+        </header>
 
-            <!-- Description -->
-            <Card class="">
-                <CardHeader class="">
-                    <CardTitle class="">À Propos</CardTitle>
-                </CardHeader>
-                <CardContent class="">
-                    <div class="prose prose-sm max-w-none dark:prose-invert">
-                        <Markdown markdown={profile.description} />
-                    </div>
-                </CardContent>
-            </Card>
-        </div>
-    {/if}
+        <dl class="pt-4">
+            {#snippet admis()}{profile.admis?.length ? profile.admis.join(", ") : "—"}{/snippet}
+            {@render row("Admis", admis)}
 
-    {#if data.user?.admin}
-        <h2>Admin</h2>
-        <fieldset>
-            {#if form?.error}<p class="error">
-                    Erreur serveur: "{form.error}"
-                </p>{/if}
-            {#if form?.success}<p class="success">
-                    Update successfull!!!!
-                </p>{/if}
-            <legend>Admin actions</legend>
-            <fieldset>
-                <legend>admin privilages</legend>
-                <form method="POST" action="?/user_status_change" use:enhance>
-                    <input
-                        name="user_id"
-                        type="text"
-                        value={profile?.id}
-                        hidden
-                    />
-                    <button name="admin_rights_on" disabled={profile?.admin}
-                        >Give admin permissions</button
-                    >
-                    <button
-                        name="admin_rights_off"
-                        disabled={!profile?.admin || profile.id == data.user.id}
-                        >Remove admin permissions</button
-                    >
-                </form>
-            </fieldset>
-            <fieldset>
-                <legend>delete user</legend>
-                <form method="POST" action="?/user_delete" use:enhance>
-                    <input
-                        name="user_id"
-                        type="text"
-                        value={profile?.id}
-                        hidden
-                    />
-                    <input bind:value={user_input} type="text" />
-                    <button
-                        name="delete_user"
-                        disabled={user_input != profile?.login ||
-                            profile?.admin ||
-                            profile?.id == data.user.id}
-                        >Delete this user</button
-                    >
-                </form>
-            </fieldset>
-        </fieldset>
+            {#snippet travail()}{profile.travails?.length ? profile.travails.join(", ") : "—"}{/snippet}
+            {@render row("Travail", travail)}
+
+            {#if profile.moyenneL2 !== null || profile.moyenneL3 !== null}
+                {#snippet moyennes()}
+                    <span class="mr-8">L2 <span>{profile.moyenneL2 ?? "—"}</span></span>
+                    <span>L3 <span>{profile.moyenneL3 ?? "—"}</span></span>
+                {/snippet}
+                {@render row("Moyennes", moyennes)}
+            {/if}
+
+            {#if profile.nationalite?.length}
+                {#snippet nat()}{profile.nationalite.join(", ")}{/snippet}
+                {@render row("Nationalité", nat)}
+            {/if}
+
+            {#if profile.email}
+                {#snippet email()}<a href="mailto:{profile.email}">{profile.email}</a>{/snippet}
+                {@render row("Email", email)}
+            {/if}
+
+            {#if profile.contact?.length}
+                {#snippet contact()}
+                    <ul>{#each profile.contact as c}<li>{c}</li>{/each}</ul>
+                {/snippet}
+                {@render row("Contact", contact)}
+            {/if}
+
+            {#snippet compte()}
+                Créé le {formatDate(profile.createdAt)}{#if profile.updatedAt}, mis à jour le {formatDate(profile.updatedAt)}{/if}
+            {/snippet}
+            {@render row("Compte", compte)}
+        </dl>
+
+        <section class="swiss-grid py-16 md:py-24">
+            <h2 class="label col-span-4 mb-6 md:col-span-3 md:mb-0">Parcours</h2>
+            <div class="col-span-4 md:col-span-7">
+                <Markdown markdown={profile.description} />
+            </div>
+        </section>
+
+        {#if data.user?.admin}
+            <section class="swiss-grid py-12">
+                <h2 class="label col-span-4 mb-6 md:col-span-3 md:mb-0">Administration</h2>
+                <div class="col-span-4 space-y-10 md:col-span-7">
+                    {#if form?.error}<p class="text-swiss-red">Erreur : {form.error}</p>{/if}
+                    {#if form?.success}<p>Modification enregistrée.</p>{/if}
+
+                    <form method="POST" action="?/user_status_change" use:enhance class="flex flex-wrap gap-3">
+                        <input name="user_id" type="hidden" value={profile.id} />
+                        <button class="btn" name="admin_rights_on" disabled={profile.admin}>Donner les droits admin</button>
+                        <button class="btn" name="admin_rights_off" disabled={!profile.admin || profile.id == data.user.id}>Retirer les droits admin</button>
+                    </form>
+
+                    <form method="POST" action="?/user_delete" use:enhance>
+                        <input name="user_id" type="hidden" value={profile.id} />
+                        <label for="confirm_login" class="block text-sm text-muted-foreground">
+                            Pour supprimer ce compte, tapez son login <span class="font-mono text-foreground">{profile.login}</span>
+                        </label>
+                        <div class="mt-3 flex flex-wrap gap-3">
+                            <input id="confirm_login" bind:value={user_input} type="text" autocomplete="off"
+                                class="min-w-0 flex-1 border-0 bg-transparent py-2 outline-none" />
+                            <button class="btn btn-danger" name="delete_user"
+                                disabled={user_input != profile.login || profile.admin || profile.id == data.user.id}>Supprimer</button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+        {/if}
+    {:else}
+        <p class="py-24 text-2xl">Cette personne n'est pas répertoriée.</p>
     {/if}
 {/await}

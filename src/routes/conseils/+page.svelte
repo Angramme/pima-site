@@ -1,5 +1,5 @@
 <script lang="ts">
-    import Banner from "#lib/components/Banner.svelte";
+    import PageTitle from "#lib/components/PageTitle.svelte";
     import { getContext } from "svelte";
     import type { Writable } from "svelte/store";
     import Conseil from "#lib/components/Conseil.svelte";
@@ -8,42 +8,25 @@
 
     const user = getContext<Writable<App.Locals["user"]>>("user");
 
-    let expandedTips = $state(new Set<string>());
-
-    function toggleExpanded(id: string) {
-        if (expandedTips.has(id)) {
-            expandedTips.delete(id);
-        } else {
-            expandedTips.add(id);
-        }
-        expandedTips = expandedTips;
-    }
-
     function getNetScore(upvotes: number, downvotes: number) {
         return upvotes - downvotes;
     }
 </script>
 
-<Banner title="Conseils" src="/img/banners/5.jpg" />
-
-{#if !$user}
-    <p>
-        ⚠️ Vous voyez uniquement les conseils des anciens qui ont été partagés
-        publiquement. <a
-            data-sveltekit-preload-data="off"
-            data-sveltekit-preload-code="off"
-            href="/login">Connectez-vous</a
-        > pour voir tous les conseils. ⚠️
-    </p>
-{/if}
-
-<br />
+<PageTitle title="Conseils" banner="/img/banners/5.jpg">
+    Parcours et conseils des anciens, classés par les votes des membres.
+    {#if !$user}
+        Vous ne voyez que les conseils partagés publiquement —
+        <a data-sveltekit-preload-data="false" data-sveltekit-preload-code="false" href="/login">connectez-vous</a>
+        pour tout voir.
+    {/if}
+</PageTitle>
 
 {#await data.streamed.descs}
-    Chargement...
+    <p class="py-12 text-muted-foreground">Chargement…</p>
 {:then user_profiles}
-    <div class="space-y-6">
-        {#each user_profiles.sort((a, b) => getNetScore(b.upvotes, b.downvotes) - getNetScore(a.upvotes, a.downvotes)) as des (des.id)}
+    <div>
+        {#each user_profiles.sort((a, b) => getNetScore(b.upvotes, b.downvotes) - getNetScore(a.upvotes, a.downvotes)) as des, i (des.id ?? i)}
             <Conseil user={des} />
         {/each}
     </div>

@@ -2,83 +2,55 @@
 
 @import "tw-animate-css";
 
+/*
+ * Swiss design: Helvetica, one weight, black on white, two text sizes,
+ * a 12 column grid (4 on mobile) and plenty of space. No dividers, no bold.
+ * Red is only for errors.
+ */
 
 :root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.129 0.042 264.695);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.129 0.042 264.695);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.129 0.042 264.695);
-  --primary: oklch(0.208 0.042 265.755);
-  --primary-foreground: oklch(0.984 0.003 247.858);
-  --secondary: oklch(0.968 0.007 247.896);
-  --secondary-foreground: oklch(0.208 0.042 265.755);
-  --muted: oklch(0.968 0.007 247.896);
-  --muted-foreground: oklch(0.554 0.046 257.417);
-  --accent: oklch(0.968 0.007 247.896);
-  --accent-foreground: oklch(0.208 0.042 265.755);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.929 0.013 255.508);
-  --input: oklch(0.929 0.013 255.508);
-  --ring: oklch(0.704 0.04 256.788);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.984 0.003 247.858);
-  --sidebar-foreground: oklch(0.129 0.042 264.695);
-  --sidebar-primary: oklch(0.208 0.042 265.755);
-  --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-accent: oklch(0.968 0.007 247.896);
-  --sidebar-accent-foreground: oklch(0.208 0.042 265.755);
-  --sidebar-border: oklch(0.929 0.013 255.508);
-  --sidebar-ring: oklch(0.704 0.04 256.788);
-}
+  --radius: 0px;
+  --background: #ffffff;
+  --foreground: #0a0a0a;
+  --muted: #f4f4f4;
+  --muted-foreground: #6b6b6b;
+  --rule: #0a0a0a;
+  --hairline: #d9d9d9;
+  --swiss-red: #e3000f;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-  --background: oklch(26.555% 0.00148 16.124);
-  --foreground: oklch(0.984 0.003 247.858);
-  --card: var(--secondary);
-  --card-foreground: var(--secondary-foreground);
-  --popover: oklch(27.685% 0.00003 271.152);
-  --popover-foreground: oklch(0.984 0.003 247.858);
-  --primary: oklch(0.929 0.013 255.508);
-  --primary-foreground: oklch(0.208 0.042 265.755);
-  --secondary: oklch(29.012% 0.00144 15.981);
-  --secondary-foreground: oklch(0.984 0.003 247.858);
-  --muted: oklch(33.68% 0.00004 271.152);
-  --muted-foreground: oklch(79.837% 0.00009 271.152);
-  --accent: oklch(37.53% 0.00004 271.152);
-  --accent-foreground: oklch(0.984 0.003 247.858);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.551 0.027 264.364);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.208 0.042 265.755);
-  --sidebar-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-accent: oklch(36.386% 0.00004 271.152);
-  --sidebar-accent-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.551 0.027 264.364);
-  }
+  --card: var(--background);
+  --card-foreground: var(--foreground);
+  --popover: var(--background);
+  --popover-foreground: var(--foreground);
+  --primary: var(--foreground);
+  --primary-foreground: var(--background);
+  --secondary: var(--muted);
+  --secondary-foreground: var(--foreground);
+  --accent: var(--muted);
+  --accent-foreground: var(--foreground);
+  --destructive: var(--swiss-red);
+  --border: var(--hairline);
+  --input: #bdbdbd;
+  --ring: var(--foreground);
+
+  /* names used by older components */
+  --background-color: var(--background);
+  --font-color: var(--foreground);
+  --accent-color: var(--swiss-red);
+  --behind-color: var(--hairline);
 }
 
 @theme inline {
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --font-sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
+
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+  --shadow-xs: 0 0 #0000;
+  --shadow-sm: 0 0 #0000;
+  --shadow-lg: 0 0 #0000;
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -97,26 +69,100 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
+  --color-rule: var(--rule);
+  --color-hairline: var(--hairline);
+  --color-swiss-red: var(--swiss-red);
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  *,
+  b,
+  strong,
+  h1, h2, h3, h4, h5, h6,
+  th {
+    font-weight: 400 !important;
+  }
+  hr {
+    border: 0;
+  }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground font-sans antialiased;
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  a {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+  }
+  a:hover {
+    text-decoration-thickness: 2px;
+  }
+}
+
+@layer components {
+  /* page container: the grid lives inside it */
+  .wrap {
+    @apply mx-auto w-full max-w-[1440px] px-4 md:px-8 lg:px-12;
+  }
+  /* 4 columns on mobile, 12 from md up, constant gutter */
+  .swiss-grid {
+    @apply grid grid-cols-4 gap-x-4 md:grid-cols-12 md:gap-x-6;
+  }
+  /* small bold label that sits in the left columns */
+  .label {
+    @apply text-muted-foreground;
+  }
+  .display {
+    @apply text-3xl leading-tight tracking-tight md:text-4xl;
+  }
+
+  .btn {
+    @apply inline-flex cursor-pointer items-center justify-center border border-foreground px-5 py-2.5 text-sm
+      hover:bg-foreground hover:text-background disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-foreground;
+  }
+  .btn-primary {
+    @apply bg-foreground text-background hover:bg-background hover:text-foreground;
+  }
+  .btn-danger {
+    @apply border-swiss-red text-swiss-red hover:bg-swiss-red hover:text-white;
+  }
+  /* underlined text field */
+  .field {
+    @apply w-full border-0 border-b border-rule bg-transparent py-2 text-lg outline-none focus:border-b-2;
+  }
+  .field-label {
+    @apply block text-sm text-muted-foreground;
+  }
+
+  /* text-only pages (réglementation) */
+  .prose-swiss {
+    @apply max-w-[68ch];
+  }
+  .prose-swiss h1,
+  .prose-swiss h2 {
+    @apply mt-12 mb-4 text-xl first:mt-0;
+  }
+  .prose-swiss h3,
+  .prose-swiss h4 {
+    @apply mt-10 mb-3 text-lg;
+  }
+  .prose-swiss p {
+    @apply my-4;
+  }
+  .prose-swiss ul {
+    @apply my-4 list-disc pl-5;
+  }
+  .prose-swiss ol {
+    @apply my-4 list-decimal pl-5;
+  }
+  .prose-swiss li {
+    @apply my-1;
   }
 }

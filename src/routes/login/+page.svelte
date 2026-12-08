@@ -1,11 +1,8 @@
 <script lang="ts">
-  import { enhance } from '$app/forms';
-  import { invalidate } from '$app/navigation';
-  import { onMount } from 'svelte';
-  import { Button } from "#lib/components/ui/button/index.js";
-  import * as Card from "#lib/components/ui/card/index.js";
-  import { Input } from "#lib/components/ui/input/index.js";
-  import { Label } from "#lib/components/ui/label/index.js";
+    import { enhance } from '$app/forms';
+    import { invalidate } from '$app/navigation';
+    import { onMount } from 'svelte';
+    import PageTitle from "#lib/components/PageTitle.svelte";
 
     export let form: import('./$types').ActionData;
 
@@ -16,65 +13,51 @@
     })
 </script>
 
-<div class="mx-auto mt-8 flex max-w-sm flex-col items-center justify-center gap-8">
-	<Card.Root class="w-full">
-		<Card.Header class="p-6 pb-3">
-			<Card.Title class="text-2xl">Connexion</Card.Title>
-			<Card.Description class="text-muted-foreground"
-				>Entrez votre login et mot de passe pour vous connecter.</Card.Description
-			>
-		</Card.Header>
-		<Card.Content class="p-6 pt-0">
-			<form method="POST" use:enhance class="grid gap-4">
-				{#if form?.missing}<p class="text-sm font-medium text-red-500">
-						Le login <u>et</u> mot de passe sont primordiaux!
-					</p>{/if}
-				{#if form?.incorrect}<p class="text-sm font-medium text-red-500">
-						Mot de passe ou login incorrect!
-					</p>{/if}
-				{#if form?.too_many}<p class="text-sm font-medium text-red-500">
-						Trop de tentatives. Réessayez dans 15 minutes.
-					</p>{/if}
-				{#if form?.success}<p class="text-sm font-medium text-green-500">Connexion réussie!</p>{/if}
+<PageTitle title="Connexion" banner="/img/banners/3.jpg" />
 
-				<div class="grid gap-2">
-					<Label for="user" class="">Login</Label>
-					<Input id="user" type="text" name="login" required class="flex h-9 w-full rounded-md border px-3 py-1 text-sm" />
-				</div>
-				<div class="grid gap-2">
-					<Label for="pwd" class="">Mot de passe</Label>
-					<Input id="pwd" type="password" name="password" required class="flex h-9 w-full rounded-md border px-3 py-1 text-sm" />
-				</div>
+<section class="swiss-grid gap-y-16 pb-16">
+    <form method="POST" use:enhance class="col-span-4 space-y-8 md:col-start-4 md:col-span-4">
+        {#if form?.missing}<p class="text-swiss-red">Le login et le mot de passe sont obligatoires.</p>{/if}
+        {#if form?.incorrect}<p class="text-swiss-red">Login ou mot de passe incorrect.</p>{/if}
+        {#if form?.too_many}<p class="text-swiss-red">Trop de tentatives. Réessayez dans 15 minutes.</p>{/if}
+        {#if form?.success}<p>Connexion réussie.</p>{/if}
 
-				<Button type="submit" class="w-full" disabled={false}>Connexion</Button>
-				<Button variant="outline" class="w-full" disabled>Mot de passe ou identifiant oublié</Button>
-			</form>
-		</Card.Content>
-		<Card.Footer class="text-center text-sm">
-			<p>
-				En vous connectant, vous acceptez notre <a href="/reglementation" class="underline"
-					>réglementation</a
-				>.
-			</p>
-		</Card.Footer>
-	</Card.Root>
+        <div>
+            <label for="user" class="field-label">Login</label>
+            <input id="user" type="text" name="login" required autocomplete="username" class="field" value={form?.login ?? ""} />
+        </div>
+        <div>
+            <label for="pwd" class="field-label">Mot de passe</label>
+            <input id="pwd" type="password" name="password" required autocomplete="current-password" class="field" />
+        </div>
 
-	<div class="w-full rounded-lg border p-4">
-		<h3 class="mb-2 font-bold">Infos</h3>
-		<p>Pour créer un compte, veuillez prendre contact avec l'un des administrateurs :</p>
-		{#await data.streamed.admins}
-			<p>Chargement des admins...</p>
-		{:then admins}
-			<ul class="mt-2 list-inside list-disc">
-				{#each admins as { nom, prenom, email }}
-					<li>
-						{nom} {prenom} :
-						<Button disabled={false} variant="link" class="h-auto p-0" onclick={() => alert(`email = ${email}`)}
-							>contacter par email</Button
-						>
-					</li>
-				{/each}
-			</ul>
-		{/await}
-	</div>
-</div>
+        <div class="flex flex-wrap items-center gap-6 pt-2">
+            <button type="submit" class="btn btn-primary">Se connecter</button>
+            <p class="text-sm text-muted-foreground">
+                Mot de passe oublié ? Demandez un nouveau lien à un administrateur.
+            </p>
+        </div>
+        <p class="text-sm text-muted-foreground">
+            En vous connectant, vous acceptez la <a href="/reglementation">réglementation</a>.
+        </p>
+    </form>
+
+    <aside class="col-span-4 md:col-start-10 md:col-span-3">
+        <h2 class="label mb-4">Obtenir un compte</h2>
+        <p class="text-sm text-muted-foreground">Contactez l'un des administrateurs :</p>
+        {#await data.streamed.admins}
+            <p class="mt-4 text-sm text-muted-foreground">Chargement…</p>
+        {:then admins}
+            <ul class="mt-4 text-sm">
+                {#each admins as { nom, prenom, email }}
+                    <li class=" py-3">
+                        {prenom} {nom}
+                        {#if email}<br /><a href="mailto:{email}" class="text-muted-foreground">{email}</a>{/if}
+                    </li>
+                {/each}
+            </ul>
+        {:catch}
+            <p class="mt-4 text-sm text-muted-foreground">Liste indisponible.</p>
+        {/await}
+    </aside>
+</section>

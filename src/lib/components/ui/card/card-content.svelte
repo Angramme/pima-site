@@ -9,6 +9,6 @@
 	} = $props();
 </script>
 
-<div bind:this={ref} data-slot="card-content" class={cn("px-6", className)} {...restProps}>
+<div bind:this={ref} data-slot="card-content" class={cn(className)} {...restProps}>
 	{@render children?.()}
 </div>

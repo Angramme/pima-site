@@ -1,7 +1,7 @@
 <script lang="ts">
     import { enhance } from "$app/forms";
     import { invalidate } from "$app/navigation";
-    import Banner from "#lib/components/Banner.svelte";
+    import PageTitle from "#lib/components/PageTitle.svelte";
     import Markdown from "#lib/components/Markdown.svelte";
     import { Button } from "#lib/components/ui/button";
     import { Input } from "#lib/components/ui/input";
@@ -112,17 +112,13 @@
 
 </script>
 
-<Banner />
+<PageTitle title="Mon compte" banner="/img/banners/2.jpg">
+    Pensez à cliquer sur « Enregistrer les paramètres » en bas de la page pour
+    sauvegarder vos modifications.
+</PageTitle>
 
-<div
-    class="bg-yellow-100 border-l-4 border-yellow-500 text-yellow-700 p-4 my-4"
-    role="alert"
->
-    <p>
-        N'oubliez pas de cliquer sur le bouton 'Enregistrer les paramètres' en
-        bas de la page pour sauvegarder vos modifications.
-    </p>
-</div>
+<div class="swiss-grid pb-24">
+<div class="col-span-4 md:col-start-4 md:col-span-7">
 
 <!-- <h1>Donnes et parametres utilisateur</h1> -->
 
@@ -594,7 +590,6 @@
     <p class="error">Erreur interne! Donnes indisponibles!</p>
 {/if}
 
-<hr />
 
 <form method="POST" action="?/pwd_chg" use:enhance>
     <fieldset id="pwd_chg">
@@ -663,7 +658,6 @@
     </fieldset>
 </form>
 
-<hr />
 
 <form
     bind:this={delete_account_form}
@@ -700,7 +694,6 @@
     </fieldset>
 </form>
 
-<hr />
 
 {#if user?.admin}
     <form method="POST" action="?/create_account" use:enhance>
@@ -831,123 +824,79 @@
         </fieldset>
     </form>
 {/if}
+</div>
+</div>
 
 <style>
     fieldset {
-        margin-top: 20px;
+        margin-top: 6rem;
     }
-    form > fieldset {
-        margin-top: 50px;
-        margin-bottom: 50px;
-        border: none;
+    legend {
+        font-size: 1.5rem;
+        margin-bottom: 2rem;
     }
-    form > fieldset > fieldset {
-        border: none;
-        background: linear-gradient(
-            40deg,
-            var(--behind-color),
-            var(--background-color) 50% 100%
-        );
+    fieldset fieldset {
+        margin-top: 3rem;
     }
-    form > fieldset > * {
-        background-color: var(--background-color);
+    fieldset fieldset legend {
+        font-size: 1.125rem;
+        margin-bottom: 1rem;
     }
-    form > fieldset > legend {
-        font-size: xx-large;
-        font-weight: bold;
-        text-decoration: underline wavy var(--behind-color);
-    }
-    form > fieldset > fieldset > legend {
-        font-weight: bold;
-    }
-    input,
-    textarea {
-        width: 95%;
-    }
-    input:read-only[type~="text"],
-    input:read-only[type~="date"],
-    textarea:read-only {
-        background: rgb(196, 196, 196);
-    }
-    input[type="checkbox"] {
-        width: auto;
-    }
-    .admin {
-        background-color: aquamarine;
-    }
-    .danger {
-        background-color: rgb(255, 95, 95);
-    }
-    .danger legend {
-        color: red;
-        font-weight: bold;
-    }
+    .danger legend,
     .error {
-        color: red;
+        color: var(--swiss-red);
     }
-    .success {
-        color: green;
+    .success,
+    .info {
+        color: var(--muted-foreground);
     }
     .info {
-        font-size: medium;
-        width: 94%;
-        background-color: var(--background-color);
-        padding: 5px;
-        border: solid 1px gray;
-    }
-    .info::before {
-        content: "💡 ";
+        margin-top: 1rem;
+        font-size: 0.875rem;
     }
     table {
-        border-spacing: 7px;
         width: 100%;
+        border-collapse: separate;
+        border-spacing: 0 0.75rem;
     }
     table tr td:first-child {
-        width: 100px;
-        overflow: hidden;
-        border-bottom: solid 1px var(--font-color);
+        width: 14rem;
+        color: var(--muted-foreground);
+        padding-right: 1.5rem;
     }
-    table tr:last-child td:first-child {
-        border: none;
-    }
-
-    #mettre_a_jour:enabled {
-        background-color: rgb(196, 255, 196);
-    }
-    #mettre_a_jour:disabled {
-        background-color: rgb(255, 147, 147);
-    }
-    #mettre_a_jour:enabled:hover {
-        background-color: rgb(86, 255, 86);
-    }
-    .markdown-preview {
-        overflow-y: auto;
-    }
-    hr {
-        border-color: var(--foreground);
-        opacity: 15%;
-    }
-    body {
-        margin: 0;
-        background-color: var(--background-color);
-    }
-    input,
-    button,
-    fieldset,
+    input:not([type="checkbox"]):not([type="button"]):not([type="submit"]),
     textarea {
-        border: solid 2px var(--foreground);
-        border-radius: 0.2rem;
+        width: 100%;
+        border: 0;
+        border-bottom: 1px solid var(--foreground);
+        background: transparent;
+        padding: 0.5rem 0;
+        outline: none;
     }
-    input,
-    button,
-    textarea {
-        background-color: var(--background-color);
-        color: var(--foreground);
+    input[type="button"],
+    input[type="submit"],
+    button {
+        border: 1px solid var(--foreground);
+        padding: 0.5rem 1.25rem;
+        margin-right: 0.5rem;
+        cursor: pointer;
+        background: transparent;
     }
-    input:hover,
-    button:hover,
-    fieldset:hover,
-    textarea:hover {
-        border-color: var(--accent-color);
+    input[type="button"]:hover:enabled,
+    input[type="submit"]:hover:enabled {
+        background: var(--foreground);
+        color: var(--background);
+    }
+    input:disabled {
+        opacity: 0.3;
+        cursor: not-allowed;
+    }
+    .danger input[type="button"] {
+        border-color: var(--swiss-red);
+        color: var(--swiss-red);
+    }
+    code {
+        word-break: break-all;
     }
 </style>
+

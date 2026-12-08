@@ -2,72 +2,59 @@
     import { getContext } from "svelte";
     import { page } from "$app/state";
     import type { Writable } from "svelte/store";
-    import { Button } from "#lib/components/ui/button/index.js";
 
     const pages: string[][] = [
-        ["/", "accueil"],
-        ["/restricted/anciens", "anciens"],
-        ["/conseils", "conseils"],
-        ["/restricted/external/Google Drive", "drive"],
-        // ["/restricted/faq", "FAQ"],
+        ["/", "Accueil"],
+        ["/restricted/anciens", "Anciens"],
+        ["/conseils", "Conseils"],
+        ["/restricted/external/Google Drive", "Drive"],
     ];
 
     const user = getContext<Writable<App.Locals["user"]>>("user");
+
+    const is_current = (link: string) =>
+        link == "/" ? page.url.pathname == "/" : page.url.pathname.startsWith(link);
 </script>
 
-<div class="fixed top-0 left-0 right-0 z-10">
-    <nav
-        class="flex flex-wrap items-center justify-end gap-2 p-4 backdrop-blur-[5px]"
-    >
-        <div class="grow">
-            <span class="m-[5px] p-1 text-lg font-normal no-underline"
-                >Æ PIMA</span
-            >
-        </div>
-        {#each pages as [link, name]}
-            <div>
-                <a
-                    data-sveltekit-preload-data="off"
-                    data-sveltekit-preload-code="off"
-                    href={link}
-                    class="m-[5px] p-1 text-lg font-normal no-underline {page
-                        .url.pathname == link
-                        ? 'bg-foreground text-background'
-                        : ''}"
-                >
-                    {name}
-                </a>
-            </div>
-        {/each}
-        <div class="border-l border-foreground pl-2 my-0">
+<header class="wrap">
+    <nav class="swiss-grid items-baseline py-6">
+        <a href="/" class="col-span-4 text-base tracking-tight no-underline hover:text-foreground md:col-span-3">
+            Æ PIMA
+        </a>
+        <ul class="col-span-4 mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm md:col-span-6 md:mt-0">
+            {#each pages as [link, name]}
+                <li>
+                    <a
+                        data-sveltekit-preload-data="false"
+                        data-sveltekit-preload-code="false"
+                        href={link}
+                        aria-current={is_current(link) ? "page" : undefined}
+                        class="no-underline {is_current(link) ? '' : 'text-muted-foreground hover:text-foreground'}"
+                    >
+                        {name}
+                    </a>
+                </li>
+            {/each}
+        </ul>
+        <div class="col-span-4 mt-3 flex gap-x-6 text-sm md:col-span-3 md:mt-0 md:justify-end">
             {#if $user}
                 <a
-                    data-sveltekit-preload-data="off"
-                    data-sveltekit-preload-code="off"
+                    data-sveltekit-preload-data="false"
+                    data-sveltekit-preload-code="false"
                     href="/restricted/user"
-                    class="m-[5px] p-1 text-lg font-normal no-underline"
-                >
-                    {$user.prenom}</a
-                >
-                <form method="POST" action="/?/disconnect" class="inline">
-                    <Button
-                        disabled={false}
-                        type="submit"
-                        variant="link"
-                        class="mx-[5px] my-0 px-1 py-0 h-[1.8rem] text-lg font-normal no-underline text-foreground align-baseline"
-                        >déconnexion</Button
-                    >
+                    class="no-underline {is_current('/restricted/user') ? '' : ''}"
+                >{$user.prenom}</a>
+                <form method="POST" action="/?/disconnect">
+                    <button type="submit" class="cursor-pointer text-muted-foreground">Déconnexion</button>
                 </form>
             {:else}
                 <a
-                    data-sveltekit-preload-data="off"
-                    data-sveltekit-preload-code="off"
+                    data-sveltekit-preload-data="false"
+                    data-sveltekit-preload-code="false"
                     href="/login"
-                    class="m-[5px] p-1 text-lg font-normal no-underline"
-                >
-                    connexion
-                </a>
+                    class="no-underline"
+                >Connexion</a>
             {/if}
         </div>
     </nav>
-</div>
+</header>

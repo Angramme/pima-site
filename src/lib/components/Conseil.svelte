@@ -1,118 +1,58 @@
 <script lang="ts">
     import Markdown from "#lib/components/Markdown.svelte";
-    import { Button } from "#lib/components/ui/button";
-    import { Card, CardContent, CardHeader } from "#lib/components/ui/card";
-    import { Badge } from "#lib/components/ui/badge";
-    import {
-        ChevronUp,
-        ChevronDown,
-        User,
-        GraduationCap,
-        ExternalLink,
-    } from "@lucide/svelte";
     import { enhance } from "$app/forms";
 
     let { user } = $props();
 
     let isExpanded = $state(false);
+    const isTruncated = $derived(user.description && user.description.length > 300);
+    const score = $derived(user.upvotes - user.downvotes);
 </script>
 
-<Card class="">
-    <CardHeader class="pb-4 overflow-x-scroll">
-        <div class="flex flex-wrap items-center justify-between">
-            <div class="flex flex-wrap items-center gap-3">
-                <div
-                    class="flex items-center gap-2 text-sm text-muted-foreground"
-                >
-                    <User class="h-4 w-4" />
-                    <span class="font-medium">
-                        {user.prenom}
-                        {user.nom || ""}
-                    </span>
-                </div>
-                <div
-                    class="flex flex-wrap items-center gap-2 text-sm text-muted-foreground"
-                >
-                    <GraduationCap class="h-4 w-4" />
-                    <span>Promotion {user.grad_year}</span>
-                </div>
-            </div>
-            <div class="flex flex-wrap items-center gap-2">
-                <Badge href="" variant="secondary" class="text-xs">
-                    {user.choisi}
-                </Badge>
-                <Button
-                    disabled={false}
-                    variant="outline"
-                    size="sm"
-                    href={`/restricted/anciens/${user.id}`}
-                    class="flex flex-wrap items-center gap-1 text-xs"
-                >
-                    <ExternalLink class="h-3 w-3" />
-                    Voir plus
-                </Button>
-            </div>
-        </div>
-    </CardHeader>
-
-    <CardContent class="">
-        {@const isTruncated = user.description && user.description.length > 300}
-        <div
-            class="text-sm prose prose-sm max-w-none mb-4 text-foreground prose-headings:text-foreground prose-strong:text-foreground prose-em:text-foreground prose-code:text-foreground prose-blockquote:text-muted-foreground prose-li:text-foreground"
-            class:truncate={isTruncated && !isExpanded}
-            class:max-h-50={isTruncated && !isExpanded}
-        >
-            <Markdown markdown={user.description}></Markdown>
-        </div>
-
-        {#if isTruncated}
-            <Button
-                disabled={false}
-                variant="link"
-                size="sm"
-                onclick={() => isExpanded = !isExpanded}
-                class="p-0 h-auto text-primary hover:text-primary/80"
-            >
-                {isExpanded ? "Voir moins" : "Lire la suite"}
-            </Button>
+<article class="swiss-grid gap-y-6 py-12">
+    <div class="col-span-4 md:col-span-3">
+        <p class="">{user.prenom} {user.nom || ""}</p>
+        <p class="mt-1 text-sm text-muted-foreground">Promotion {user.grad_year}</p>
+        <p class="mt-4 text-sm">{user.choisi}</p>
+        {#if user.id}
+            <a href={`/restricted/anciens/${user.id}`} class="mt-4 inline-block text-sm">Profil →</a>
         {/if}
+    </div>
 
-        <div
-            class="flex flex-wrap items-center justify-between pt-4 border-t border-border"
-        >
-            <form class="flex flex-wrap items-center gap-4" method="POST" use:enhance>
-                <input type="hidden" name="id" value={user.id} />
-                <Button
-                    disabled={false}
-                    variant="ghost"
-                    size="sm"
+    <div class="col-span-4 md:col-span-7">
+        <div class="relative" class:max-h-64={isTruncated && !isExpanded} class:overflow-hidden={isTruncated && !isExpanded}>
+            <Markdown markdown={user.description}></Markdown>
+            {#if isTruncated && !isExpanded}
+                <div class="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-background"></div>
+            {/if}
+        </div>
+        {#if isTruncated}
+            <button class="mt-4 cursor-pointer text-sm underline underline-offset-4" onclick={() => isExpanded = !isExpanded}>
+                {isExpanded ? "Réduire" : "Lire la suite"}
+            </button>
+        {/if}
+    </div>
+
+    <form class="col-span-4 flex items-baseline gap-5 text-sm md:col-span-2 md:flex-col md:items-end md:gap-2" method="POST" use:enhance>
+        <input type="hidden" name="id" value={user.id} />
+        <p class=" {score > 0 ? '' : 'text-muted-foreground'}" title="Score">
+            {score > 0 ? "+" : ""}{score}
+        </p>
+        {#if user.id}
+            <div class="flex gap-4">
+                <button
                     type="submit"
                     formaction={user.weUpvoted ? "?/reset_vote" : "?/upvote"}
-                    class="flex items-center gap-2 hover:bg-green-50 hover:text-green-600 dark:hover:bg-green-950 dark:hover:text-green-400 {user.weUpvoted ? 'bg-green-50 text-green-600 dark:bg-green-950 dark:text-green-400' : ''}"
-                >
-                    <ChevronUp class="h-4 w-4" />
-                    <span>{user.upvotes}</span>
-                </Button>
-
-                <Button
-                    disabled={false}
-                    variant="ghost"
-                    size="sm"
+                    aria-pressed={user.weUpvoted}
+                    class="cursor-pointer {user.weUpvoted ? ' text-foreground' : 'text-muted-foreground hover:text-foreground'}"
+                >↑ {user.upvotes}</button>
+                <button
                     type="submit"
                     formaction={user.weDownvoted ? "?/reset_vote" : "?/downvote"}
-                    class="flex items-center gap-2 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950 dark:hover:text-red-400 {user.weDownvoted ? 'bg-red-50 text-red-600 dark:bg-red-950 dark:text-red-400' : ''}"
-                >
-                    <ChevronDown class="h-4 w-4" />
-                    <span>{user.downvotes}</span>
-                </Button>
-            </form>
-
-            <div class="text-sm text-muted-foreground">
-                Score : 
-                <span class={user.upvotes - user.downvotes > 0 ? "text-green-500" : (user.upvotes - user.downvotes < 0 ? "text-red-500" : "")}>
-                    {user.upvotes - user.downvotes}
-                </span>
+                    aria-pressed={user.weDownvoted}
+                    class="cursor-pointer {user.weDownvoted ? ' text-foreground' : 'text-muted-foreground hover:text-foreground'}"
+                >↓ {user.downvotes}</button>
             </div>
-        </div>
-    </CardContent>
-</Card>
+        {/if}
+    </form>
+</article>
