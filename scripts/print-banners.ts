@@ -1,6 +1,8 @@
-// Prerenders the banner photos as prints: green, orange and blue areas of the photo as flat,
-// hard-edged spot-colour stencils, slightly off register, under a black halftone (round dots
-// on a 45° screen). Writes static/img/banners/print/<name>-<width>-<light|dark>.png.
+// Prerenders the banner photos as prints: one or two spot colours taken from the photo itself
+// (its dominant hue, plus a roughly complementary one when the photo has it), laid as flat,
+// hard-edged stencils over more than half of the image, slightly off register, under a black
+// halftone of round dots on a 45° screen.
+// Writes static/img/banners/print/<name>-<width>-<light|dark>.png.
 // Run after adding or changing a banner:  node scripts/print-banners.ts
 import { mkdirSync, readdirSync } from "node:fs";
 import sharp from "sharp";
@@ -12,6 +14,8 @@ export const WIDTHS = [640, 960, 1280]; // 1280 covers a retina desktop and a 3x
 const DOTS_PER_WIDTH = 213;        // dot rows across the image: a ~3px screen when shown ~640px wide
 const ANGLE = Math.PI / 4;
 const CONTRAST = 1.15;
+const COVERAGE = 0.55;             // share of the image under a stencil
+const OFFSETS: [number, number][] = [[1, 1], [-1, -1]]; // misregistration of each ink, in steps
 
 type RGB = [number, number, number];
 const THEMES: Record<"light" | "dark", { paper: RGB, ink: RGB }> = {
@@ -19,16 +23,8 @@ const THEMES: Record<"light" | "dark", { paper: RGB, ink: RGB }> = {
     dark: { paper: [236, 235, 231], ink: [26, 25, 23] },       // the dark theme's light and dark
 };
 
-// Spot inks, printed in this order, each over the previous. Hue ranges in degrees.
-const SPOTS: { name: string, color: RGB, hue: [number, number], minSat: number, offset: [number, number] }[] = [
-    { name: "blue", color: [43, 68, 198], hue: [190, 250], minSat: 0.35, offset: [-1, 1] },
-    { name: "green", color: [0, 169, 92], hue: [75, 165], minSat: 0.25, offset: [1, 1] },
-    { name: "orange", color: [212, 87, 43], hue: [8, 45], minSat: 0.45, offset: [1, -1] },
-];
-
 const to_linear = (v: number) => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-// linear luminance of each spot ink
-const SPOT_LUM = SPOTS.map(({ color: [r, g, b] }) => 0.2126 * to_linear(r / 255) + 0.7152 * to_linear(g / 255) + 0.0722 * to_linear(b / 255));
+const luminance = ([r, g, b]: RGB) => 0.2126 * to_linear(r / 255) + 0.7152 * to_linear(g / 255) + 0.0722 * to_linear(b / 255);
 
 /** hue in degrees, saturation and value in 0..1 */
 function hsv(r: number, g: number, b: number): [number, number, number] {
@@ -43,7 +39,50 @@ function hsv(r: number, g: number, b: number): [number, number, number] {
     return [h, max == 0 ? 0 : d / max, max / 255];
 }
 
-/** three passes of a box blur ≈ a gaussian; rounds the stencil shapes and drops specks */
+function from_hsv(h: number, s: number, v: number): RGB {
+    const f = (n: number) => { const k = (n + h / 60) % 6; return Math.round(255 * (v - v * s * Math.max(0, Math.min(k, 4 - k, 1)))); };
+    return [f(5), f(3), f(1)];
+}
+
+const hue_distance = (a: number, b: number) => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
+
+/**
+ * The photo's own inks: its dominant hue, and a second one roughly opposite on the colour wheel
+ * if the photo has enough of it. Each is the photo's average colour around that hue, pushed to
+ * a flat, saturated ink.
+ */
+function palette(data: Buffer, n: number): { color: RGB, hue: number }[] {
+    const BINS = 36;
+    const weight = new Float64Array(BINS);
+    const sums = Array.from({ length: BINS }, () => [0, 0, 0]);
+    for(let i = 0; i < n; i++){
+        const [h, s, v] = hsv(data[i * 3], data[i * 3 + 1], data[i * 3 + 2]);
+        if(s < 0.2 || v < 0.15) continue;
+        const b = Math.floor(h / (360 / BINS)) % BINS, wgt = s * v;
+        weight[b] += wgt;
+        for(let c = 0; c < 3; c++) sums[b][c] += data[i * 3 + c] * wgt;
+    }
+    // circular smoothing, so a hue split across two bins still counts as one peak
+    const smooth = weight.map((_, b) => weight[(b + BINS - 1) % BINS] + 2 * weight[b] + weight[(b + 1) % BINS]);
+    const ink_at = (b: number) => {
+        const near = [(b + BINS - 1) % BINS, b, (b + 1) % BINS];
+        const total = near.reduce((a, k) => a + weight[k], 0) || 1;
+        const avg = [0, 1, 2].map(c => near.reduce((a, k) => a + sums[k][c], 0) / total);
+        const [h, s, v] = hsv(avg[0], avg[1], avg[2]);
+        return { color: from_hsv(h, Math.max(s, 0.75), Math.min(0.85, Math.max(v, 0.6))), hue: h };
+    };
+    const first = smooth.indexOf(Math.max(...smooth));
+    const inks = [ink_at(first)];
+    // a second ink: the strongest peak 120–240° away, if it is at least a fifth of the first
+    let second = -1;
+    smooth.forEach((wgt, b) => {
+        if(hue_distance(b * 10, first * 10) >= 120 && wgt >= 0.2 * smooth[first] && (second < 0 || wgt > smooth[second])) second = b;
+    });
+    if(second >= 0) inks.push(ink_at(second));
+    return inks;
+}
+
+/** three passes of a box blur ≈ a gaussian; turns scattered pixels into large, simple shapes */
 function blur(src: Float32Array, w: number, h: number, r: number){
     let a = src, b = new Float32Array(src.length);
     for(let pass = 0; pass < 3; pass++){
@@ -70,19 +109,31 @@ function blur(src: Float32Array, w: number, h: number, r: number){
 async function print(file: string, width: number){
     const { data, info } = await sharp(`${SRC}/${file}`).resize({ width }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
     const w = info.width, h = info.height, n = w * h;
+    const inks = palette(data, n);
+    const ink_lum = inks.map(({ color }) => luminance(color));
 
-    // stencil masks: pixels of each hue, blurred and cut at the middle into smooth shapes
-    const masks = SPOTS.map(spot => {
+    // how well each pixel suits each ink: its saturation times how close its hue is, plus a
+    // little of its brightness for the lighter ink (darkness for the darker), so grey areas
+    // are assigned too; blurred into large simple shapes
+    const lighter = ink_lum.indexOf(Math.max(...ink_lum));
+    const affinity = inks.map(({ hue }, j) => {
         const m = new Float32Array(n);
         for(let i = 0; i < n; i++){
-            const [hue, sat, val] = hsv(data[i * 3], data[i * 3 + 1], data[i * 3 + 2]);
-            m[i] = hue >= spot.hue[0] && hue <= spot.hue[1] && sat >= spot.minSat && val >= 0.15 ? 1 : 0;
+            const [hh, s, v] = hsv(data[i * 3], data[i * 3 + 1], data[i * 3 + 2]);
+            m[i] = s * Math.max(0, Math.cos(hue_distance(hh, hue) * Math.PI / 180)) + 0.25 * (j == lighter ? v : 1 - v);
         }
-        // a wide blur simplifies the outlines before the hard cut below
-        return blur(m, w, h, Math.max(2, Math.round(w / 180)));
+        return blur(m, w, h, Math.max(3, Math.round(w / 90)));
     });
-    const shift = Math.max(1, Math.round(w / 640)); // misregistration in pixels
+    // each pixel to its best ink; then cut so exactly COVERAGE of the image is coloured
+    const best = new Int8Array(n), score = new Float32Array(n);
+    for(let i = 0; i < n; i++){
+        let k = 0;
+        for(let j = 1; j < inks.length; j++) if(affinity[j][i] > affinity[k][i]) k = j;
+        best[i] = k; score[i] = affinity[k][i];
+    }
+    const threshold = Float32Array.from(score).sort()[Math.floor(n * (1 - COVERAGE))];
 
+    const shift = Math.max(1, Math.round(w / 640));
     const period = w / DOTS_PER_WIDTH;
     const cos = Math.cos(ANGLE) / period, sin = Math.sin(ANGLE) / period;
     const edge = 2.2 / period;
@@ -93,22 +144,20 @@ async function print(file: string, width: number){
         for(let y = 0; y < h; y++){
             for(let x = 0; x < w; x++){
                 const i = y * w + x;
-                // black: halftone of the luminance, in linear light so the dots keep the tones
                 let v = (0.2126 * data[i * 3] + 0.7152 * data[i * 3 + 1] + 0.0722 * data[i * 3 + 2]) / 255;
                 v = Math.min(1, Math.max(0, (v - 0.5) * CONTRAST + 0.5));
                 const u = x * cos + y * sin, t = -x * sin + y * cos;
                 const spot = 0.5 + 0.25 * (Math.cos(TAU * u) + Math.cos(TAU * t));
-                // printed in order: the spot colours as flat stencils with hard edges, each a
-                // little off register, then the black dots over them
+                // the stencil under this pixel, each ink a little off register
                 let base: number[] = paper, base_lum = 1;
-                SPOTS.forEach((s, j) => {
-                    const sx = Math.min(w - 1, Math.max(0, x - s.offset[0] * shift));
-                    const sy = Math.min(h - 1, Math.max(0, y - s.offset[1] * shift));
-                    if(masks[j][sy * w + sx] >= 0.5){ base = s.color; base_lum = SPOT_LUM[j]; }
+                inks.forEach((s, j) => {
+                    const sx = Math.min(w - 1, Math.max(0, x - OFFSETS[j][0] * shift));
+                    const sy = Math.min(h - 1, Math.max(0, y - OFFSETS[j][1] * shift));
+                    const at = sy * w + sx;
+                    if(best[at] == j && score[at] >= threshold){ base = s.color; base_lum = ink_lum[j]; }
                 });
                 // the black only darkens from what is under it: over an ink, the tone is
-                // measured against that ink's lightness, so the colour still shows through
-                // (with the shadows lifted, so the ink stays visible in dark areas)
+                // measured against that ink's lightness (shadows lifted), so the colour shows
                 const relative = Math.min(1, to_linear(v) / base_lum);
                 const lum = base_lum < 1 ? Math.sqrt(relative) : relative;
                 const k = Math.min(1, Math.max(0, (spot - lum) / edge + 0.5));
@@ -121,7 +170,7 @@ async function print(file: string, width: number){
             .png({ palette: true, colors: 64, dither: 0, compressionLevel: 9 })
             .toFile(`${OUT}/${name}-${width}-${theme}.png`);
     }
-    console.log(`${file} ${w}x${h}`);
+    if(width == WIDTHS.at(-1)) console.log(`${file}: ${inks.map(({ color }) => "#" + color.map(c => c.toString(16).padStart(2, "0")).join("")).join(" + ")}`);
 }
 
 mkdirSync(OUT, { recursive: true });
