@@ -1,0 +1,73 @@
+---
+import { and, desc, eq, lte, ne, sql } from "drizzle-orm";
+import Base from "#layouts/Base.astro";
+import PageTitle from "#components/PageTitle.astro";
+import Markdown from "#components/Markdown.astro";
+import Expandable from "#components/Expandable.tsx";
+import Votes from "#components/Votes.tsx";
+import db, { users, votes } from "#lib/db";
+
+const me = Astro.locals.user;
+
+const rows = await db
+    .select({
+        id: users.id, prenom: users.prenom, nom: users.nom, choisi: users.choisi, grad_year: users.grad_year, description: users.description,
+        upvotes: sql<number>`count(*) filter (where ${votes.value} = 1)`.mapWith(Number),
+        downvotes: sql<number>`count(*) filter (where ${votes.value} = -1)`.mapWith(Number),
+        mine: sql<number | null>`max(${votes.value}) filter (where ${votes.voter_id} = ${me?.id ?? ""})`.mapWith(Number),
+    })
+    .from(users)
+    .leftJoin(votes, eq(votes.target_id, users.id))
+    .where(and(
+        eq(users.sleeping, false),
+        ne(users.description, "TODO 😴"), // not the default value
+        lte(users.grad_year, new Date().getFullYear()),
+        // visitors only see what was shared publicly
+        me ? undefined : eq(users.public_description, true),
+    ))
+    .groupBy(users.id)
+    .orderBy(desc(users.grad_year));
+
+// best rated first; the sort is stable, so equal scores stay newest first
+const entries = rows.sort((a, b) => (b.upvotes - b.downvotes) - (a.upvotes - a.downvotes));
+---
+
+<Base>
+    <PageTitle title="Conseils" banner="/img/banners/5.jpg">
+        Parcours et conseils des anciens, classés par les votes des membres.
+        {!me && (
+            <>
+                Vous ne voyez que les conseils partagés publiquement —{" "}
+                <a href="/login?redirect=/conseils">connectez-vous</a> pour tout voir.
+            </>
+        )}
+    </PageTitle>
+
+    <div>
+        {entries.map((entry) => (
+            <article class="swiss-grid gap-y-6 py-12">
+                <div class="col-span-4 md:col-span-3">
+                    <!-- the family name and profile link are only for members -->
+                    <p>{entry.prenom} {me ? entry.nom ?? "" : ""}</p>
+                    <p class="mt-1 text-sm text-muted-foreground">Promotion {entry.grad_year}</p>
+                    <p class="mt-4 text-sm">{entry.choisi}</p>
+                    {me && <a href={`/restricted/anciens/${entry.id}`} class="mt-4 inline-block text-sm">Profil →</a>}
+                </div>
+
+                <div class="col-span-4 md:col-span-7">
+                    {entry.description.length > 300
+                        ? <Expandable client:visible><Markdown markdown={entry.description} /></Expandable>
+                        : <Markdown markdown={entry.description} />}
+                </div>
+
+                <Votes
+                    client:visible
+                    id={me ? entry.id : null}
+                    upvotes={entry.upvotes}
+                    downvotes={entry.downvotes}
+                    mine={entry.mine == 1 ? "up" : entry.mine == -1 ? "down" : null}
+                />
+            </article>
+        ))}
+    </div>
+</Base>

@@ -1,5 +1,5 @@
-import { createTransport, getTestMessageUrl } from "nodemailer";
-import { SMTP_USER, SMTP_PWD } from '$app/env/private'
+import { createTransport } from "nodemailer";
+import { SMTP_USER, SMTP_PWD } from 'astro:env/server'
 import { capFirst } from "./utils";
 
 
@@ -21,7 +21,7 @@ const nodemailer = createTransport({
 export default nodemailer;
 
 // verify connection configuration
-nodemailer.verify(function (error: Error | null, success: boolean) {
+nodemailer.verify(function (error: Error | null) {
     if (error) console.log(error);
     else console.log("[info] SMTP server ready");
 });

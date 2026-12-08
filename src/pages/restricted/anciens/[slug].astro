@@ -1,0 +1,133 @@
+---
+import { actions } from "astro:actions";
+import { eq } from "drizzle-orm";
+import Base from "#layouts/Base.astro";
+import Markdown from "#components/Markdown.astro";
+import ConfirmDelete from "#components/ConfirmDelete.tsx";
+import db, { users } from "#lib/db";
+import { is_id } from "#lib/ids";
+
+const me = Astro.locals.user!;
+
+const deleted = Astro.getActionResult(actions.deleteUser);
+if(deleted && !deleted.error) return Astro.redirect("/restricted/anciens", 303);
+const result = Astro.getActionResult(actions.setAdmin) ?? deleted;
+
+const [profile] = is_id(Astro.params.slug) ? await db
+    .select({
+        // never the password; admin, login and updatedAt only for admins (below)
+        id: users.id, prenom: users.prenom, nom: users.nom, email: users.email, contact: users.contact,
+        grad_year: users.grad_year, nationalite: users.nationalite, moyenneL2: users.moyenneL2, moyenneL3: users.moyenneL3,
+        admis: users.admis, choisi: users.choisi, travails: users.travails, description: users.description,
+        createdAt: users.createdAt, admin: users.admin, login: users.login, updatedAt: users.updatedAt,
+    })
+    .from(users)
+    .where(eq(users.id, Astro.params.slug)) : [];
+
+if(!profile) Astro.response.status = 404;
+
+const format_date = (date: Date) => date.toLocaleDateString("fr-FR", { year: "numeric", month: "long", day: "numeric" });
+
+const rows: [string, string | string[] | null][] = profile ? [
+    ["Admis", profile.admis.join(", ") || "—"],
+    ["Travail", profile.travails.join(", ") || "—"],
+    ...(profile.nationalite.length ? [["Nationalité", profile.nationalite.join(", ")] as [string, string]] : []),
+] : [];
+---
+
+<Base title={profile ? `${profile.prenom} ${profile.nom ?? ""}` : undefined}>
+    {profile ? (
+        <>
+            <header class="swiss-grid pt-24 pb-12 md:pt-40">
+                <div class="col-span-4 mb-6 md:col-span-3 md:mb-0 md:pt-3">
+                    <a href="/restricted/anciens" id="back" class="label no-underline">← Retour</a>
+                </div>
+                <div class="col-span-4 md:col-span-9">
+                    <h1 class="display">{profile.prenom} {profile.nom ?? ""}</h1>
+                    <p class="mt-4">
+                        {profile.choisi}
+                        <span class="text-muted-foreground">· Promotion {profile.grad_year}</span>
+                    </p>
+                    {me.admin && profile.admin && <p class="mt-2 text-sm text-muted-foreground">Administrateur</p>}
+                    {me.admin && <p class="mt-2 font-mono text-sm text-muted-foreground">{profile.login}</p>}
+                </div>
+            </header>
+
+            <dl class="pt-4">
+                {rows.map(([label, value]) => (
+                    <div class="swiss-grid py-4">
+                        <dt class="col-span-4 mb-1 text-muted-foreground md:col-span-3 md:mb-0">{label}</dt>
+                        <dd class="col-span-4 md:col-span-9">{value}</dd>
+                    </div>
+                ))}
+                {(profile.moyenneL2 !== null || profile.moyenneL3 !== null) && (
+                    <div class="swiss-grid py-4">
+                        <dt class="col-span-4 mb-1 text-muted-foreground md:col-span-3 md:mb-0">Moyennes</dt>
+                        <dd class="col-span-4 md:col-span-9">
+                            <span class="mr-8">L2 <span>{profile.moyenneL2 ?? "—"}</span></span>
+                            <span>L3 <span>{profile.moyenneL3 ?? "—"}</span></span>
+                        </dd>
+                    </div>
+                )}
+                {profile.email && (
+                    <div class="swiss-grid py-4">
+                        <dt class="col-span-4 mb-1 text-muted-foreground md:col-span-3 md:mb-0">Email</dt>
+                        <dd class="col-span-4 md:col-span-9"><a href={`mailto:${profile.email}`}>{profile.email}</a></dd>
+                    </div>
+                )}
+                {profile.contact.length > 0 && (
+                    <div class="swiss-grid py-4">
+                        <dt class="col-span-4 mb-1 text-muted-foreground md:col-span-3 md:mb-0">Contact</dt>
+                        <dd class="col-span-4 md:col-span-9"><ul>{profile.contact.map(c => <li>{c}</li>)}</ul></dd>
+                    </div>
+                )}
+                <div class="swiss-grid py-4">
+                    <dt class="col-span-4 mb-1 text-muted-foreground md:col-span-3 md:mb-0">Compte</dt>
+                    <dd class="col-span-4 md:col-span-9">
+                        Créé le {format_date(profile.createdAt)}{me.admin && `, mis à jour le ${format_date(profile.updatedAt)}`}
+                    </dd>
+                </div>
+            </dl>
+
+            <section class="swiss-grid py-16 md:py-24">
+                <h2 class="label col-span-4 mb-6 md:col-span-3 md:mb-0">Parcours</h2>
+                <div class="col-span-4 md:col-span-7">
+                    <Markdown markdown={profile.description} />
+                </div>
+            </section>
+
+            {me.admin && (
+                <section class="swiss-grid py-12">
+                    <h2 class="label col-span-4 mb-6 md:col-span-3 md:mb-0">Administration</h2>
+                    <div class="col-span-4 space-y-10 md:col-span-7">
+                        {result?.error && <p class="text-swiss-red">Erreur : {result.error.message}</p>}
+                        {result && !result.error && <p>Modification enregistrée.</p>}
+
+                        <form method="POST" action={actions.setAdmin} class="flex flex-wrap gap-3">
+                            <input name="user_id" type="hidden" value={profile.id} />
+                            <button class="btn" name="admin_rights_on" disabled={profile.admin}>Donner les droits admin</button>
+                            <button class="btn" name="admin_rights_off" disabled={!profile.admin || profile.id == me.id}>Retirer les droits admin</button>
+                        </form>
+
+                        <ConfirmDelete
+                            client:load
+                            action={String(actions.deleteUser)}
+                            user_id={profile.id}
+                            login={profile.login}
+                            allowed={!profile.admin && profile.id != me.id}
+                        />
+                    </div>
+                </section>
+            )}
+        </>
+    ) : (
+        <p class="py-24 text-2xl">Cette personne n'est pas répertoriée.</p>
+    )}
+</Base>
+
+<script>
+    // Came from another page of the site (e.g. conseils): going back returns there, scroll included
+    const back = document.getElementById("back");
+    if(back && document.referrer && new URL(document.referrer).origin == location.origin)
+        back.addEventListener("click", (e) => { e.preventDefault(); history.back(); });
+</script>

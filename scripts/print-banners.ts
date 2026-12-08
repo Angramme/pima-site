@@ -2,12 +2,12 @@
 // (its dominant hue, plus a roughly complementary one when the photo has it), laid as flat,
 // hard-edged stencils over more than half of the image, slightly off register, under a black
 // halftone of round dots on a 45° screen.
-// Writes static/img/banners/print/<name>-<width>-<light|dark>.png.
-// Run after adding or changing a banner:  node scripts/print-banners.ts
+// Writes public/img/banners/print/<name>-<width>-<light|dark>.png.
+// Run after adding or changing a banner:  pnpm banners
 import { mkdirSync, readdirSync } from "node:fs";
 import sharp from "sharp";
 
-const SRC = "static/img/banners";
+const SRC = "public/img/banners";
 const OUT = `${SRC}/print`;
 export const WIDTHS = [640, 960, 1280]; // 1280 covers a retina desktop and a 3x phone
 

@@ -1,0 +1,75 @@
+---
+import { actions } from "astro:actions";
+import { eq } from "drizzle-orm";
+import Base from "#layouts/Base.astro";
+import { form_action } from "#lib/forms";
+import PageTitle from "#components/PageTitle.astro";
+import db, { users } from "#lib/db";
+
+/** the redirect target if it stays on this site, null otherwise */
+function safe_redirect(target: string | null, url: URL){
+    if(!target) return null;
+    try{
+        const dest = new URL(target, url.origin);
+        if(dest.origin == url.origin) return dest.pathname + dest.search + dest.hash;
+    }catch{}
+    return null;
+}
+
+const result = Astro.getActionResult(actions.login);
+const redirect_to = safe_redirect(Astro.url.searchParams.get("redirect"), Astro.url);
+if(Astro.locals.user || (result && !result.error))
+    return Astro.redirect(redirect_to ?? "/", 303);
+
+const login = Astro.request.method == "POST" ? (await Astro.request.formData().catch(() => null))?.get("login")?.toString() ?? "" : "";
+const admins = await db.select({ nom: users.nom, prenom: users.prenom, email: users.email }).from(users).where(eq(users.admin, true));
+const dev = import.meta.env.DEV;
+---
+
+<Base title="Connexion">
+    <PageTitle title="Connexion" />
+
+    <section class="swiss-grid gap-y-16 pb-16">
+        <form method="POST" action={form_action(Astro.url, actions.login)} class="col-span-4 space-y-8 md:col-start-4 md:col-span-4">
+            {result?.error && <p class="text-swiss-red">{result.error.message}</p>}
+
+            <div>
+                <label for="user" class="field-label">Login</label>
+                <input id="user" type="text" name="login" required autocomplete="username" class="field" value={login} />
+            </div>
+            <div>
+                <label for="pwd" class="field-label">Mot de passe</label>
+                <input id="pwd" type="password" name="password" required autocomplete="current-password" class="field" />
+            </div>
+
+            <div class="flex flex-wrap items-center gap-6 pt-2">
+                <button type="submit" class="btn btn-primary">Se connecter</button>
+                <p class="text-sm text-muted-foreground">
+                    Mot de passe oublié ? Demandez un nouveau lien à un administrateur.
+                </p>
+            </div>
+            <p class="text-sm text-muted-foreground">
+                En vous connectant, vous acceptez la <a href="/reglementation">réglementation</a>.
+            </p>
+            {dev && (
+                <p class="text-sm text-muted-foreground">
+                    Dev : <a href="/dev/login?as=admin">se connecter en admin</a>
+                    · <a href="/dev/login?as=etudiant&redirect=/restricted/user">en étudiant (compte caché)</a>
+                </p>
+            )}
+        </form>
+
+        <aside class="col-span-4 md:col-start-10 md:col-span-3">
+            <h2 class="label mb-4">Obtenir un compte</h2>
+            <p class="text-sm text-muted-foreground">Contactez l'un des administrateurs :</p>
+            <ul class="mt-4 text-sm">
+                {admins.map(({ nom, prenom, email }) => (
+                    <li class="py-3">
+                        {prenom} {nom}
+                        {email && <><br /><a href={`mailto:${email}`} class="text-muted-foreground">{email}</a></>}
+                    </li>
+                ))}
+            </ul>
+        </aside>
+    </section>
+</Base>

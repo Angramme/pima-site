@@ -1,149 +1,60 @@
-import type { Cookies } from "@sveltejs/kit";
-import db from "#lib/db";
-import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
-import { PASSWORD_HASH_SALT } from '$app/env/private'
+import type { AstroCookies } from "astro";
+import { PASSWORD_HASH_SALT } from "astro:env/server";
+import { eq } from "drizzle-orm";
+import { randomBytes } from "node:crypto";
+import db, { sessions, users } from "#lib/db";
+import { hash_password, hash_token, new_token, verify_password } from "#lib/passwords";
 
-// Not "sessionID", the name the pre-2026 code used for ObjectId sessions: with distinct names,
-// neither version ever reads the other's cookie, so a rollback cannot crash on a new token.
+// Not "sessionID", the name the pre-2026 site used for its ObjectId sessions
 const SESSION_ID_COOKIE = "session";
 const SESSION_MAX_AGE = 3*60*60; // seconds
-
-export const MIN_PASSWORD_LENGTH = 12;
-const MAX_PASSWORD_LENGTH = 1024;
-
-// scrypt parameters, stored alongside each hash so they can be raised later
-const SCRYPT_N = 2**15;
-const SCRYPT_R = 8;
-const SCRYPT_P = 1;
-const SCRYPT_KEYLEN = 32;
-const SCRYPT_MAXMEM = 64*1024*1024;
-
-function scrypt_async(pwd: string, salt: Buffer, N: number, r: number, p: number): Promise<Buffer> {
-    return new Promise((resolve, reject) =>
-        scrypt(pwd, salt, SCRYPT_KEYLEN, { N, r, p, maxmem: SCRYPT_MAXMEM },
-            (err, key) => err ? reject(err) : resolve(key)));
-}
-
-/**
- * Returns an error message if the password is not acceptable as a new password, null otherwise
- * @param {string} pwd
- */
-export function check_new_password(pwd: string): string | null {
-    if(pwd.length < MIN_PASSWORD_LENGTH) return `Le mot de passe doit faire au moins ${MIN_PASSWORD_LENGTH} caractères.`;
-    if(pwd.length > MAX_PASSWORD_LENGTH) return "Le mot de passe est trop long.";
-    return null;
-}
-
-/**
- * hashes password with scrypt and a random per-user salt
- * @param {string} pwd password
- * @returns {Promise<string>} "scrypt$N$r$p$salt$hash"
- */
-export async function hash_password(pwd: string){
-    const salt = randomBytes(16);
-    const key = await scrypt_async(pwd, salt, SCRYPT_N, SCRYPT_R, SCRYPT_P);
-    return ["scrypt", SCRYPT_N, SCRYPT_R, SCRYPT_P, salt.toString("base64"), key.toString("base64")].join("$");
-}
-
-/**
- * The pre-2026 hash: a single SHA3-256 round. Only used to verify, and then upgrade, old passwords.
- */
-function legacy_hash_password(usr: string, pwd: string){
-    const hash = createHash('sha3-256');
-    hash.update(usr+pwd+PASSWORD_HASH_SALT);
-    return hash.digest();
-}
-
-/**
- * Verifies a password against a stored hash
- * @returns ok: password matches, rehash: the stored hash is outdated and should be replaced
- */
-async function verify_password(login: string, pwd: string, stored: string){
-    if(stored.startsWith("scrypt$")){
-        const [, N, r, p, salt, key] = stored.split("$");
-        const expected = Buffer.from(key, "base64");
-        const actual = await scrypt_async(pwd, Buffer.from(salt, "base64"), Number(N), Number(r), Number(p));
-        const ok = actual.length == expected.length && timingSafeEqual(actual, expected);
-        return { ok, rehash: ok && Number(N) < SCRYPT_N };
-    }
-    if(/^[0-9a-f]{64}$/.test(stored)){
-        const ok = timingSafeEqual(legacy_hash_password(login, pwd), Buffer.from(stored, "hex"));
-        return { ok, rehash: ok };
-    }
-    // e.g. "" for accounts that have not chosen a password yet
-    return { ok: false, rehash: false };
-}
 
 let dummy_hash: Promise<string> | undefined;
 
 /**
  * Verifies password and returns users id if correct, null otherwise
- * @param {string} login login
- * @param {string} pwd  password
  */
 export async function check_password(login: string, pwd: string){
-    const user = await db.orm.User.where({ login }).select("id", "password").first();
+    const [user] = await db.select({ id: users.id, password: users.password }).from(users).where(eq(users.login, login));
     if(!user){
         // spend the same time as for a real account so logins cannot be probed by timing
         dummy_hash ??= hash_password(randomBytes(16).toString("hex"));
-        await verify_password(login, pwd, await dummy_hash);
+        await verify_password(login, pwd, await dummy_hash, PASSWORD_HASH_SALT);
         return null;
     }
-    const { ok, rehash } = await verify_password(login, pwd, user.password);
+    const { ok, rehash } = await verify_password(login, pwd, user.password, PASSWORD_HASH_SALT);
     if(!ok) return null;
-    // Upgrading a hash locks that user out of any older code that reads the same database:
-    //  - Vercel preview deployments share the production database, so never there;
-    //  - in production only once UPGRADE_PASSWORD_HASHES is "true", after the release has
-    //    proven itself and a rollback is no longer likely.
-    if(rehash && process.env.VERCEL_ENV != "preview" && process.env.UPGRADE_PASSWORD_HASHES == "true"){
-        await db.orm.User.where({ id: user.id }).update({ password: await hash_password(pwd) });
-    }
-
+    // The old site keeps its own copy of the data in MongoDB, so upgrading here cannot lock anyone out of it
+    if(rehash) await db.update(users).set({ password: await hash_password(pwd) }).where(eq(users.id, user.id));
     return user.id;
 }
 
 /**
- * sha256 of a random token, what we store in the database instead of the token itself
- * @param {string} token
+ * Starts a new session for the user, ending any previous one, and returns its token
  */
-export function hash_token(token: string){
-    return createHash("sha256").update(token).digest("hex");
-}
-
-/**
- * @returns a new unguessable token, safe to put in cookies and URLs
- */
-export function new_token(){
-    return randomBytes(32).toString("base64url");
-}
-
-/**
- * Logs the user in and returns a session token
- * @param {string} user_login login
- * @param {string} user_pwd  paszsword
- */
-export async function log_in_user(user_login: string, user_pwd: string){
-    // verify password and retreive user id
-    const user_id = await check_password(user_login, user_pwd);
-    if(!user_id) return null;
-
-    // delete all older sessions
-    await db.orm.Session.where({ user_id }).deleteAndCount();
-
-    // create new session
+export async function start_session(user_id: string){
     const token = new_token();
-    await db.orm.Session.create({ user_id, token_hash: hash_token(token) });
+    await db.insert(sessions).values({ user_id, token_hash: hash_token(token) })
+        .onConflictDoUpdate({ target: sessions.user_id, set: { token_hash: hash_token(token), createdAt: new Date() } });
     return token;
 }
 
 /**
- * @param {Cookies} cookies
- * @param {string} token session token returned by log_in_user
+ * Logs the user in and returns a session token, or null if the password is wrong
  */
-export function set_session_cookie(cookies: Cookies, token: string){
+export async function log_in_user(login: string, pwd: string){
+    const user_id = await check_password(login, pwd);
+    return user_id ? start_session(user_id) : null;
+}
+
+/**
+ * @param token session token returned by log_in_user
+ */
+export function set_session_cookie(cookies: AstroCookies, token: string){
     cookies.set(SESSION_ID_COOKIE, token, {
         path: '/',
         httpOnly: true,
+        secure: import.meta.env.PROD,
         sameSite: 'lax',
         maxAge: SESSION_MAX_AGE,
     });
@@ -151,37 +62,35 @@ export function set_session_cookie(cookies: Cookies, token: string){
 
 /**
  * Get the user associated to the session cookie
- * @param {Cookies} cookies
  */
-export async function session_get_user(cookies: Cookies){
-    const token = cookies.get(SESSION_ID_COOKIE);
+export async function session_get_user(cookies: AstroCookies): Promise<App.Locals["user"]> {
+    const token = cookies.get(SESSION_ID_COOKIE)?.value;
     if(!token) return null;
-    const rec = await db.orm.Session.where({ token_hash: hash_token(token) }).include("user").first();
-    if(!rec || !rec.user){
+    const [rec] = await db
+        .select({
+            // keep in sync with App.Locals in src/env.d.ts
+            createdAt: sessions.createdAt,
+            user: { id: users.id, prenom: users.prenom, nom: users.nom, admin: users.admin, login: users.login, sleeping: users.sleeping },
+        })
+        .from(sessions)
+        .innerJoin(users, eq(users.id, sessions.user_id))
+        .where(eq(sessions.token_hash, hash_token(token)));
+    if(!rec){
         cookies.delete(SESSION_ID_COOKIE, { path: '/' });
         return null;
     }
-    // check if lived for more than 3 hours
-    const now = new Date().getTime();
-    const diff = now - rec.createdAt.getTime();
-    if(diff > SESSION_MAX_AGE*1000){
-        await db.orm.Session.where({ id: rec.id }).deleteAndCount();
+    if(Date.now() - rec.createdAt.getTime() > SESSION_MAX_AGE*1000){
+        await db.delete(sessions).where(eq(sessions.token_hash, hash_token(token)));
         cookies.delete(SESSION_ID_COOKIE, { path: '/' });
         return null;
-    };
-    // keep in sync with App.Locals in app.d.ts
-    const { id, prenom, nom, admin, login, sleeping } = rec.user;
-    return { id, prenom, nom, admin, login, sleeping };
+    }
+    return rec.user;
 }
 
-/**
- *
- * @param {Cookies} cookies
- */
-export async function end_session(cookies: Cookies){
-    const token = cookies.get(SESSION_ID_COOKIE);
+export async function end_session(cookies: AstroCookies){
+    const token = cookies.get(SESSION_ID_COOKIE)?.value;
     if(!token) return false;
-    await db.orm.Session.where({ token_hash: hash_token(token) }).deleteAndCount();
+    await db.delete(sessions).where(eq(sessions.token_hash, hash_token(token)));
     cookies.delete(SESSION_ID_COOKIE, { path: '/' });
     return true;
 }

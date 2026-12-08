@@ -1,0 +1,55 @@
+---
+import "../styles/global.css";
+import Nav from "#components/Nav.astro";
+import Cookies from "#components/Cookies.astro";
+import GridOverlay from "#components/GridOverlay.tsx";
+
+interface Props { title?: string }
+const { title } = Astro.props;
+const user = Astro.locals.user;
+const page_name = title ?? decodeURIComponent(Astro.url.pathname.split("/").filter(Boolean).at(-1) ?? "");
+---
+
+<!doctype html>
+<html lang="fr">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <link rel="icon" href="/favicon.png" />
+        <title>Æ PIMA{page_name ? ` — ${page_name}` : ""}</title>
+        <slot name="head" />
+    </head>
+    <body>
+        <div class="flex min-h-screen flex-col">
+            <Nav />
+            {user?.sleeping && (
+                <div class="wrap">
+                    <div class="swiss-grid py-6">
+                        <p class="label col-span-4 md:col-span-3">Compte caché</p>
+                        <p class="col-span-4 max-w-[60ch] md:col-span-9">
+                            Votre profil n'est pas encore visible. Remplissez vos informations sur
+                            <a href="/restricted/user">votre page</a> puis cliquez sur « Enregistrer ».
+                        </p>
+                    </div>
+                </div>
+            )}
+            <main class="wrap grow pb-32">
+                <slot />
+            </main>
+            <footer class="wrap">
+                <div class="swiss-grid py-8 text-sm text-muted-foreground">
+                    <p class="col-span-4 md:col-span-3">© 2023–{new Date().getFullYear()} Kacper Ozieblowski</p>
+                    <p class="col-span-4 mt-2 md:col-span-6 md:mt-0">
+                        Site non officiel des anciens du parcours PIMA, Sorbonne Université.
+                        En l'utilisant, vous acceptez la <a href="/reglementation">réglementation</a>.
+                    </p>
+                    <p class="col-span-4 mt-2 md:col-span-3 md:mt-0 md:text-right">
+                        <a href="https://github.com/Angramme/pima-site" target="_blank" rel="noopener">GitHub</a>
+                    </p>
+                </div>
+            </footer>
+            <Cookies />
+            {import.meta.env.DEV && <GridOverlay client:idle />}
+        </div>
+    </body>
+</html>

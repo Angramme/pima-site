@@ -43,7 +43,6 @@ export const parse_ast = (str: string): AST | null => {
             i++;
         }
         I = i;
-        console.log(I, str[I - 1], str);
     }
 
     const redu = (str: string, rex = false): any => {

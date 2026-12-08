@@ -1,8 +1,9 @@
-// Run by scripts/dev.js with DATABASE_URL pointing at the in-memory database.
-import { MongoClient, ObjectId } from "mongodb"
-import db from "../src/lib/db.ts"
-import { new_user } from "../src/lib/user_defaults.ts"
-import { hash_password } from "../prisma/hash_password.js"
+// Fake people for the local database of scripts/dev.ts.
+import { createHash } from "node:crypto"
+import type { PgDatabase } from "drizzle-orm/pg-core"
+import * as schema from "../src/lib/db/schema.ts"
+import { users, votes } from "../src/lib/db/schema.ts"
+import { hash_password } from "../src/lib/passwords.ts"
 
 // Fake people only. Log in as admin / admin-dev-password or etudiant / etudiant-dev-password.
 const ACCOUNTS = [
@@ -12,7 +13,7 @@ const ACCOUNTS = [
     nationalite: ["fr"], admis: [], choisi: "? 😴", travails: [], sleeping: true },
 ]
 
-const PEOPLE = [
+const PEOPLE: [string, string, number, string[], string[], string, string[], number, number][] = [
   ["Camille", "Dubois", 2019, ["fr"], ["Télécom Paris", "ENSTA"], "Télécom Paris", ["Thales", "Criteo"], 14.1, 15.0],
   ["Marek", "Kowalski", 2020, ["pl"], ["X", "Centrale"], "X", ["Jane Street"], 17.4, 17.9],
   ["Inès", "Benali", 2020, ["fr", "dz"], ["ENS Paris-Saclay"], "ENS Paris-Saclay", ["CNRS"], 16.0, 16.8],
@@ -26,7 +27,7 @@ const PEOPLE = [
   ["Chloé", "Bernard", 2025, ["fr"], ["Mines Paris"], "Mines Paris", [], 15.5, 16.1],
 ]
 
-const DESCRIPTION = (prenom, choisi) => `## Parcours
+const DESCRIPTION = (prenom: string, choisi: string) => `## Parcours
 
 Après la L3 PIMA, ${prenom} a rejoint **${choisi}**.
 
@@ -41,7 +42,7 @@ Les concours sur dossier valorisent beaucoup les projets personnels.`
 // A few people write a lot: these stress the conseils layout. Indices into PEOPLE.
 const LONG_WRITERS = new Set([1, 4, 8])
 
-const LONG_DESCRIPTION = (prenom, choisi) => `## Parcours
+const LONG_DESCRIPTION = (prenom: string, choisi: string) => `## Parcours
 
 Après la L3 PIMA, ${prenom} a rejoint **${choisi}**, mais le chemin n'a pas été direct. La première année de la double majeure a surtout servi à comprendre le rythme : deux licences en parallèle, des partiels qui tombent la même semaine, et des projets d'informatique qui demandent beaucoup plus de temps que prévu. La deuxième année a été plus sereine, une fois les bonnes habitudes prises.
 
@@ -75,30 +76,37 @@ La transition vers l'école demande un peu d'adaptation. Le niveau en mathémati
 
 N'hésitez pas à me contacter via la page des anciens si vous visez ${choisi}, je réponds volontiers aux questions sur le concours, la vie sur le campus ou les débouchés.`
 
-for (const { password, ...a } of ACCOUNTS) {
-  await db.orm.User.create(new_user({
-    ...a, password: await hash_password(password), email: `${a.login}@example.com`, sleeping: a.sleeping ?? false,
-    ...(a.sleeping ? {} : { description: DESCRIPTION(a.prenom, a.choisi), public_description: true }),
-  }))
-}
-for (const [i, [prenom, nom, grad_year, nationalite, admis, choisi, travails, moyenneL2, moyenneL3]] of PEOPLE.entries()) {
-  const login = `${nom}-${prenom}`.toLowerCase()
-  await db.orm.User.create(new_user({
-    login, prenom, nom, grad_year, nationalite, admis, choisi, travails, moyenneL2, moyenneL3,
-    email: `${login}@example.com`, contact: [`linkedin.com/in/${login}`], sleeping: false,
-    description: (LONG_WRITERS.has(i) ? LONG_DESCRIPTION : DESCRIPTION)(prenom, choisi), public_description: i % 3 != 0,
-  }))
-}
+export async function seed_mock_data(db: PgDatabase<any, typeof schema>) {
+  for (const { password, ...a } of ACCOUNTS) {
+    await db.insert(users).values({
+      ...a, password: await hash_password(password), email: `${a.login}@example.com`, sleeping: a.sleeping ?? false,
+      ...(a.sleeping ? {} : { description: DESCRIPTION(a.prenom, a.choisi), public_description: true }),
+    })
+  }
+  for (const [i, [prenom, nom, grad_year, nationalite, admis, choisi, travails, moyenneL2, moyenneL3]] of PEOPLE.entries()) {
+    const login = `${nom}-${prenom}`.toLowerCase()
+    await db.insert(users).values({
+      login, prenom, nom, grad_year, nationalite, admis, choisi, travails, moyenneL2, moyenneL3,
+      email: `${login}@example.com`, contact: [`linkedin.com/in/${login}`], sleeping: false,
+      description: (LONG_WRITERS.has(i) ? LONG_DESCRIPTION : DESCRIPTION)(prenom, choisi), public_description: i % 3 != 0,
+    })
+  }
 
-// One account as Prisma 6 may have stored it: optional fields and lists absent, no vote lists.
-// It checks that pages cope with production's older documents.
-const raw = new MongoClient(process.env.DATABASE_URL)
-const now = new Date()
-await raw.db().collection("User").insertOne({
-  _id: new ObjectId(), login: "ancien-format", password: "", admin: false, sleeping: false, public_description: true,
-  prenom: "Ancien", grad_year: 2018, choisi: "ENS Ulm", description: DESCRIPTION("Ancien", "ENS Ulm"), createdAt: now, updatedAt: now,
-})
-await raw.close()
+  // An account with a pre-2026 password hash (SHA3 of login + password + PASSWORD_HASH_SALT, "dev" here):
+  // log in as ancien-format / ancien-format-password to check the upgrade to scrypt.
+  const legacy = createHash("sha3-256").update("ancien-format" + "ancien-format-password" + "dev").digest("hex")
+  await db.insert(users).values({
+    login: "ancien-format", password: legacy, sleeping: false, public_description: true,
+    prenom: "Ancien", grad_year: 2018, choisi: "ENS Ulm", description: DESCRIPTION("Ancien", "ENS Ulm"),
+  })
 
-await db.close()
-console.log(`[mock db] seeded ${ACCOUNTS.length + PEOPLE.length + 1} fake users`)
+  // a few votes, so the conseils are not all at zero
+  const ids = Object.fromEntries((await db.select({ id: users.id, login: users.login }).from(users)).map(u => [u.login, u.id]))
+  await db.insert(votes).values([
+    { voter_id: ids["admin"], target_id: ids["kowalski-marek"], value: 1 },
+    { voter_id: ids["dubois-camille"], target_id: ids["kowalski-marek"], value: 1 },
+    { voter_id: ids["admin"], target_id: ids["rossi-sofia"], value: -1 },
+  ])
+
+  console.log(`[mock db] seeded ${ACCOUNTS.length + PEOPLE.length + 1} fake users`)
+}

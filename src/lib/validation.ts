@@ -9,13 +9,6 @@ export const LIMITS = {
     list_items: 30,
 } as const;
 
-const OBJECT_ID = /^[0-9a-f]{24}$/;
-
-/** true if the value looks like a MongoDB ObjectId */
-export function is_object_id(value: unknown): value is string {
-    return typeof value == "string" && OBJECT_ID.test(value);
-}
-
 /** first and last year of graduation that we accept */
 function grad_year_range(){
     return [1990, new Date().getFullYear() + 6];

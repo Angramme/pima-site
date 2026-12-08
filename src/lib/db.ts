@@ -1,11 +1,8 @@
-// Prisma 8 client. The contract is generated from prisma/schema.prisma: `pnpm prisma contract emit`.
-import mongo from '@prisma/orm-mongo/runtime';
-import { contractFromJson } from '@prisma/orm-mongo/static';
-import type { Contract } from './contract/contract.d';
-import contractJson from './contract/contract.json' with { type: 'json' };
+import { DATABASE_URL } from "astro:env/server";
+import { connect } from "./db/client.ts";
 
-export const contract = contractFromJson<Contract>(contractJson);
+export * from "./db/schema.ts";
 
-// lazy: connects on the first query, so builds never open a connection
-const db = mongo({ contract, url: process.env.DATABASE_URL });
+// one connection in development: the local PGlite server (scripts/dev.ts) runs one query at a time
+const db = connect(DATABASE_URL, import.meta.env.DEV ? { max: 1 } : {});
 export default db;

@@ -1,0 +1,51 @@
+---
+import { actions } from "astro:actions";
+import Base from "#layouts/Base.astro";
+import { form_action } from "#lib/forms";
+import PageTitle from "#components/PageTitle.astro";
+import { setup_token_login } from "#lib/setup_tokens";
+
+const result = Astro.getActionResult(actions.setupPassword);
+const token = Astro.url.searchParams.get("token") ?? "";
+const login = result?.data ? null : token ? await setup_token_login(token) : null;
+---
+
+<Base title="Mot de passe">
+    <!-- the token is in the URL, never send it to other sites -->
+    <meta slot="head" name="referrer" content="no-referrer" />
+
+    <PageTitle title="Mot de passe" />
+
+    <section class="swiss-grid pb-16">
+        <div class="col-span-4 space-y-8 md:col-start-4 md:col-span-4">
+            {result?.data ? (
+                <>
+                    <p class="text-lg">Mot de passe enregistré pour <span>{result.data.login}</span>.</p>
+                    <a href="/login" class="btn btn-primary no-underline">Se connecter</a>
+                </>
+            ) : !login ? (
+                <>
+                    <p class="text-lg">Ce lien n'est plus valable : il a expiré ou a déjà été utilisé.</p>
+                    <p class="text-muted-foreground">Demandez un nouveau lien à un administrateur.</p>
+                </>
+            ) : (
+                <>
+                    <p>Compte <span class="font-mono">{login}</span></p>
+                    <form method="POST" action={form_action(Astro.url, actions.setupPassword)} class="space-y-8">
+                        <input type="hidden" name="token" value={token} />
+                        {result?.error && <p class="text-swiss-red">{result.error.message}</p>}
+                        <div>
+                            <label for="new_pwd" class="field-label">Nouveau mot de passe — 12 caractères minimum</label>
+                            <input id="new_pwd" name="new_pwd" type="password" minlength="12" autocomplete="new-password" required class="field" />
+                        </div>
+                        <div>
+                            <label for="rep_pwd" class="field-label">Confirmer</label>
+                            <input id="rep_pwd" name="rep_pwd" type="password" minlength="12" autocomplete="new-password" required class="field" />
+                        </div>
+                        <button type="submit" class="btn btn-primary">Enregistrer</button>
+                    </form>
+                </>
+            )}
+        </div>
+    </section>
+</Base>
