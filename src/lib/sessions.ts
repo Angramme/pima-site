@@ -1,6 +1,6 @@
 import type { AstroCookies } from "astro";
 import { PASSWORD_HASH_SALT } from "astro:env/server";
-import { eq } from "drizzle-orm";
+import { eq, lt } from "drizzle-orm";
 import { randomBytes } from "node:crypto";
 import db, { sessions, users } from "#lib/db";
 import { hash_password, hash_token, new_token, verify_password } from "#lib/passwords";
@@ -93,4 +93,14 @@ export async function end_session(cookies: AstroCookies){
     await db.delete(sessions).where(eq(sessions.token_hash, hash_token(token)));
     cookies.delete(SESSION_ID_COOKIE, { path: '/' });
     return true;
+}
+
+/**
+ * Deletes the sessions older than their cookie (left behind by users who never came back); returns how many
+ */
+export async function delete_expired_sessions(){
+    const deleted = await db.delete(sessions)
+        .where(lt(sessions.createdAt, new Date(Date.now() - SESSION_MAX_AGE*1000)))
+        .returning({ token_hash: sessions.token_hash });
+    return deleted.length;
 }

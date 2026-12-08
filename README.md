@@ -37,6 +37,9 @@ Environment variables on Vercel:
 | `DATABASE_URL` | Supabase's **transaction pooler** URL (port 6543), with `?sslmode=require` |
 | `PASSWORD_HASH_SALT` | the old salt, to verify passwords hashed before 2026 |
 | `SMTP_USER`, `SMTP_PWD` | Postmark, for the account creation emails |
+| `CRON_SECRET` | any long random string (`openssl rand -hex 32`); Vercel sends it to the daily cron job |
+
+Supabase's free plan pauses a project after a week without database activity, which would take the site down. A Vercel cron job (`vercel.json`) calls `/cron/daily` every morning: it deletes expired sessions, setup links and failed-login records, and that activity keeps the project awake. Vercel only runs cron jobs for the production deployment; its logs are under the project's *Cron Jobs* settings.
 
 ## Moving from MongoDB
 

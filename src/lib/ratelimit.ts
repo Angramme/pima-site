@@ -25,8 +25,15 @@ export async function login_blocked(login: string, ip: string){
 
 export async function record_failed_login(login: string, ip: string){
     await db.insert(login_attempts).values([{ key: account_key(login) }, { key: ip_key(ip) }]);
-    // forget attempts that no longer count
-    await db.delete(login_attempts).where(lt(login_attempts.createdAt, window_start()));
+    await forget_old_attempts();
+}
+
+/**
+ * Forgets the failed logins that no longer count; returns how many
+ */
+export async function forget_old_attempts(){
+    const deleted = await db.delete(login_attempts).where(lt(login_attempts.createdAt, window_start())).returning({ id: login_attempts.id });
+    return deleted.length;
 }
 
 export async function clear_failed_logins(login: string){

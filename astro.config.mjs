@@ -23,6 +23,8 @@ export default defineConfig({
 			PASSWORD_HASH_SALT: envField.string({ context: 'server', access: 'secret', default: '' }),
 			SMTP_USER: envField.string({ context: 'server', access: 'secret', default: '' }),
 			SMTP_PWD: envField.string({ context: 'server', access: 'secret', default: '' }),
+			// set on Vercel: its cron jobs send it, and /cron/daily refuses calls without it
+			CRON_SECRET: envField.string({ context: 'server', access: 'secret', default: '' }),
 		},
 	},
 	security: {

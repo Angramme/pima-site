@@ -1,6 +1,12 @@
 {
 	"$schema": "https://openapi.vercel.sh/vercel.json",
 	"framework": "astro",
+	"crons": [
+		{
+			"path": "/cron/daily",
+			"schedule": "0 4 * * *"
+		}
+	],
 	"headers": [
 		{
 			"source": "/(.*)",

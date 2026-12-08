@@ -1,4 +1,4 @@
-import { and, eq, gt } from "drizzle-orm";
+import { and, eq, gt, lte } from "drizzle-orm";
 import db, { sessions, setup_tokens, users } from "#lib/db";
 import { hash_password, hash_token, new_token } from "#lib/passwords";
 
@@ -49,4 +49,13 @@ export async function consume_setup_token(token: string, new_pwd: string){
         await tx.delete(sessions).where(eq(sessions.user_id, rec.user_id));
         return user?.login ?? null;
     });
+}
+
+/**
+ * Deletes the links that have expired unused; returns how many
+ */
+export async function delete_expired_setup_tokens(){
+    const deleted = await db.delete(setup_tokens).where(lte(setup_tokens.expiresAt, new Date()))
+        .returning({ token_hash: setup_tokens.token_hash });
+    return deleted.length;
 }
