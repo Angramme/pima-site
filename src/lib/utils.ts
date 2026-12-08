@@ -1,5 +1,3 @@
-import { marked, type MarkedOptions } from "marked";
-import { browser } from '$app/env';
 
 /** shown to users instead of internal error details, which are only logged */
 export const INTERNAL_ERROR = "Erreur interne du serveur, réessayez plus tard.";
@@ -48,16 +46,4 @@ export function capFirst(str: string): string {
     const s = str.split(" ");
     if(s.length > 1) return s.map(capFirst).join(" ");
     return str[0].toUpperCase() + str.slice(1).toLowerCase();
-}
-
-/**
- * Purifies and displays markdown as HTML
- * @param {string | undefined} str 
- * @param {MarkedOptions | undefined} options 
- * @returns {Promise.<string>}
- */
-export async function display_mardkown(str: string | undefined, options: MarkedOptions | undefined = undefined): Promise<string> {
-    if(str == undefined) return "???";
-    const m = (await import("dompurify")).default;
-    return browser ? m.sanitize(marked.parse(str, { ...options, async: false })) : "not browser";
 }

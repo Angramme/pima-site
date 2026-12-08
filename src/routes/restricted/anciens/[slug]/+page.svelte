@@ -1,11 +1,22 @@
 <script lang="ts">
     import { enhance } from "$app/forms";
+    import { afterNavigate } from "$app/navigation";
     import Markdown from "#lib/components/Markdown.svelte";
 
     let { data, form } = $props();
     let profile = $derived(data.subject);
 
     let user_input: string | undefined = $state("");
+
+    // came from another page of the site (e.g. conseils): back returns there, scroll included
+    let came_from_site = $state(false);
+    afterNavigate(({ from }) => { came_from_site = Boolean(from?.url); });
+
+    function go_back(e: MouseEvent){
+        if(!came_from_site) return;
+        e.preventDefault();
+        history.back();
+    }
 
     function formatDate(dateString: string | Date | null | undefined): string {
         if (!dateString) return "—";
@@ -30,7 +41,7 @@
     {#if profile}
         <header class="swiss-grid pt-24 pb-12 md:pt-40">
             <div class="col-span-4 mb-6 md:col-span-3 md:mb-0 md:pt-3">
-                <a href="/restricted/anciens" class="label no-underline">← Anciens</a>
+                <a href="/restricted/anciens" onclick={go_back} class="label no-underline">← Retour</a>
             </div>
             <div class="col-span-4 md:col-span-9">
                 <h1 class="display">{profile.prenom} {profile.nom ?? ""}</h1>

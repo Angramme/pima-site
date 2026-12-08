@@ -22,12 +22,8 @@
     {/if}
 </PageTitle>
 
-{#await data.streamed.descs}
-    <p class="py-12 text-muted-foreground">Chargement…</p>
-{:then user_profiles}
-    <div>
-        {#each user_profiles.sort((a, b) => getNetScore(b.upvotes, b.downvotes) - getNetScore(a.upvotes, a.downvotes)) as des, i (des.id ?? i)}
-            <Conseil user={des} />
-        {/each}
-    </div>
-{/await}
+<div>
+    {#each [...data.descs].sort((a, b) => getNetScore(b.upvotes, b.downvotes) - getNetScore(a.upvotes, a.downvotes)) as des, i (des.id ?? i)}
+        <Conseil user={des} />
+    {/each}
+</div>

@@ -1,5 +1,6 @@
 <script lang="ts">
-    import { display_mardkown } from "#lib/utils";
+    import DOMPurify from "dompurify";
+    import { browser } from "$app/env";
     import { marked } from "marked";
     import type { RendererObject } from 'marked';
 
@@ -23,17 +24,12 @@
 
     marked.use({ renderer });
 
-    let renderedHtml = $state<string | undefined>(undefined);
-
-    $effect(() => {
-        display_mardkown(markdown).then((html) => {
-            renderedHtml = html;
-        });
-    });
+    // Synchronous, so entries have their full height on the first client render and
+    // back navigation restores the scroll position. DOMPurify needs a DOM, so the
+    // server renders nothing and the browser fills it in.
+    const renderedHtml = $derived(
+        browser ? DOMPurify.sanitize(marked.parse(markdown ?? "???", { async: false })) : ""
+    );
 </script>
 
-{#if renderedHtml === undefined}
-    <div class="text-muted-foreground">Chargement…</div>
-{:else}
-    <div class="max-w-[68ch] leading-relaxed">{@html renderedHtml}</div>
-{/if}
+<div class="max-w-[68ch] leading-relaxed">{@html renderedHtml}</div>

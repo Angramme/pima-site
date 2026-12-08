@@ -9,7 +9,8 @@ export async function load({ locals, depends }) {
 
     // if(!locals.user) return { streamed: { descs: Promise.resolve([]) } }; // user is not logged in...
 
-    let descs = prisma.user.findMany({
+    // awaited, not streamed: the page must be complete for back navigation to restore scroll
+    const descs = await prisma.user.findMany({
         where: {
             sleeping: false,
             description: {
@@ -59,9 +60,7 @@ export async function load({ locals, depends }) {
     }));
 
     return {
-        streamed: {
-            descs: descs,
-        }
+        descs,
     }
 }
 

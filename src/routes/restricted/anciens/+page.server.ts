@@ -4,13 +4,14 @@ import prisma from '#lib/prisma'
 export async function load({ locals, depends }) {
     depends("user:update");
 
-    if(!locals.user) return { streamed: { users: Promise.resolve([]) } }; // user is not logged in...
+    if(!locals.user) return { users: [] }; // user is not logged in...
 
     const where = locals.user.admin ? {} : {
         sleeping: false,
     };
 
-    let users = prisma.user.findMany({
+    // awaited, not streamed: the page must be complete for back navigation to restore scroll
+    const users = await prisma.user.findMany({
         where,
         select: {
             // never show
@@ -39,8 +40,6 @@ export async function load({ locals, depends }) {
     });
 
     return {
-        streamed: {
-            users: users,
-        }
+        users,
     }
 }

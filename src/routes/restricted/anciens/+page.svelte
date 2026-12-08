@@ -9,15 +9,14 @@
     let search_term: string = "";
     $: ast_term = parse_ast(search_term);
 
-    $: anciens_P = data.streamed.users
-        .then(v=>
-            v.map(d=>{
-                // @ts-ignore
-                if(d.admin) d._admin = "admin";
-                return d;
-            })
+    $: anciens = data.users
+        .map(d=>{
             // @ts-ignore
-            .filter(o=>!ast_term ? true : ast_match(ast_term, Object.values(o), o)));
+            if(d.admin) d._admin = "admin";
+            return d;
+        })
+        // @ts-ignore
+        .filter(o=>!ast_term ? true : ast_match(ast_term, Object.values(o), o));
 
     let show_hint: boolean = false;
 </script>
@@ -37,11 +36,7 @@
             class="field"
         />
         <div class="mt-4 flex flex-wrap items-baseline justify-between gap-4 text-sm text-muted-foreground">
-            {#await anciens_P}
-                <p>Recherche…</p>
-            {:then anciens}
-                <p>{anciens.length} résultat{anciens.length === 1 ? "" : "s"}</p>
-            {/await}
+            <p>{anciens.length} résultat{anciens.length === 1 ? "" : "s"}</p>
             <button class="cursor-pointer underline underline-offset-4" on:click={()=>show_hint=!show_hint}>
                 {show_hint ? "Masquer l'aide" : "Recherche avancée"}
             </button>
@@ -64,9 +59,7 @@
                     <p class="mb-3">Opérateurs</p>
                     <p class="text-muted-foreground"><span class="font-mono text-foreground">|</span> ou, <span class="font-mono text-foreground">&amp;</span> et, <span class="font-mono text-foreground">:</span> contient</p>
                     <p class="mt-6 mb-3">Champs</p>
-                    {#await data.streamed.users then dat}
-                        <p class="font-mono text-muted-foreground">{Object.keys(dat[0] ?? {}).join(", ")}</p>
-                    {/await}
+                    <p class="font-mono text-muted-foreground">{Object.keys(data.users[0] ?? {}).join(", ")}</p>
                 </div>
             </div>
         {/if}
@@ -80,9 +73,6 @@
         <span class="md:col-span-4">Travail</span>
         <span class="md:col-span-2 md:text-right">PIMA</span>
     </div>
-    {#await anciens_P}
-        <p class="py-6 text-muted-foreground">Chargement…</p>
-    {:then anciens}
         <ul>
             {#each anciens as data (data.id)}
                 <li class="">
@@ -111,5 +101,4 @@
                 </p>
             </div>
         {/if}
-    {/await}
 </section>
