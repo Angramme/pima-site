@@ -331,7 +331,7 @@
                                 <button
                                     type="button"
                                     onclick={() => removeUni(index)}
-                                    class="ml-1 hover:text-destructive"
+                                    class="chip-remove ml-1 hover:text-destructive" aria-label="Retirer"
                                 >
                                     <X class="h-3 w-3" />
                                 </button>
@@ -387,7 +387,7 @@
                                 <button
                                     type="button"
                                     onclick={() => removeContact(index)}
-                                    class="ml-1 hover:text-destructive"
+                                    class="chip-remove ml-1 hover:text-destructive" aria-label="Retirer"
                                 >
                                     <X class="h-3 w-3" />
                                 </button>
@@ -433,7 +433,7 @@
                                 <button
                                     type="button"
                                     onclick={() => removeNationalite(index)}
-                                    class="ml-1 hover:text-destructive"
+                                    class="chip-remove ml-1 hover:text-destructive" aria-label="Retirer"
                                 >
                                     <X class="h-3 w-3" />
                                 </button>
@@ -479,7 +479,7 @@
                                 <button
                                     type="button"
                                     onclick={() => removeJob(index)}
-                                    class="ml-1 hover:text-destructive"
+                                    class="chip-remove ml-1 hover:text-destructive" aria-label="Retirer"
                                 >
                                     <X class="h-3 w-3" />
                                 </button>
@@ -875,7 +875,7 @@
     }
     input[type="button"],
     input[type="submit"],
-    button {
+    button:not(.chip-remove) {
         border: 1px solid var(--foreground);
         padding: 0.5rem 1.25rem;
         margin-right: 0.5rem;

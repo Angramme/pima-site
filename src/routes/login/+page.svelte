@@ -3,6 +3,7 @@
     import { invalidate } from '$app/navigation';
     import { onMount } from 'svelte';
     import PageTitle from "#lib/components/PageTitle.svelte";
+    import { dev } from '$app/env';
 
     export let form: import('./$types').ActionData;
 
@@ -40,6 +41,12 @@
         <p class="text-sm text-muted-foreground">
             En vous connectant, vous acceptez la <a href="/reglementation">réglementation</a>.
         </p>
+        {#if dev}
+            <p class="text-sm text-muted-foreground">
+                Dev : <a href="/dev/login?as=admin" data-sveltekit-reload>se connecter en admin</a>
+                · <a href="/dev/login?as=etudiant&redirect=/restricted/user" data-sveltekit-reload>en étudiant (compte caché)</a>
+            </p>
+        {/if}
     </form>
 
     <aside class="col-span-4 md:col-start-10 md:col-span-3">
