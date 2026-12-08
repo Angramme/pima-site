@@ -13,7 +13,7 @@
     })
 </script>
 
-<PageTitle title="Connexion" banner="/img/banners/3.jpg" />
+<PageTitle title="Connexion" />
 
 <section class="swiss-grid gap-y-16 pb-16">
     <form method="POST" use:enhance class="col-span-4 space-y-8 md:col-start-4 md:col-span-4">

@@ -1,5 +1,5 @@
 <script lang="ts">
-    import Banner from "#lib/components/Banner.svelte";
+    import PageTitle from "#lib/components/PageTitle.svelte";
 
     let links = [
         ['Discord', 'https://discord.gg/S8NJDG84'],
@@ -10,16 +10,9 @@
     export let data: import("./$types").PageData;
 </script>
 
-<section class="swiss-grid pt-24 pb-12 md:pt-40">
-    <h1 class="display col-span-4 md:col-start-4 md:col-span-7">
-        Double majeure<br />Mathématiques Informatique
-    </h1>
-    <p class="col-span-4 mt-6 text-muted-foreground md:col-start-4 md:col-span-6">
-        Anciens étudiants du parcours PIMA, Sorbonne Université. Site non officiel.
-    </p>
-</section>
-
-<Banner src="/img/banners/1.jpg" />
+<PageTitle title="Double majeure Mathématiques Informatique" banner="/img/banners/1.jpg">
+    Anciens étudiants du parcours PIMA, Sorbonne Université. Site non officiel.
+</PageTitle>
 
 <section class="swiss-grid py-12">
     <h2 class="label col-span-4 mb-4 md:col-span-3 md:mb-0">À propos</h2>

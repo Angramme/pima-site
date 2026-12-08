@@ -16,7 +16,8 @@
         link == "/" ? page.url.pathname == "/" : page.url.pathname.startsWith(link);
 </script>
 
-<header class="wrap">
+<header class="sticky top-0 z-40 bg-background">
+    <div class="wrap">
     <nav class="swiss-grid items-baseline py-6">
         <a href="/" class="col-span-4 text-base tracking-tight no-underline hover:text-foreground md:col-span-3">
             Æ PIMA
@@ -57,4 +58,5 @@
             {/if}
         </div>
     </nav>
+    </div>
 </header>
