@@ -50,8 +50,8 @@ const hue_distance = (a: number, b: number) => { const d = Math.abs(a - b) % 360
 /**
  * The photo's own inks: its dominant hue (green when the photo has enough of it), and a second
  * one roughly opposite on the colour wheel
- * if the photo has enough of it. Each is the photo's average colour around that hue, pushed to
- * a flat, saturated ink.
+ * if the photo has enough of it. Each is the photo's average colour around that hue, made into
+ * a flat, muted ink.
  */
 function palette(data: Buffer, n: number): { color: RGB, hue: number }[] {
     const BINS = 36;
@@ -71,7 +71,8 @@ function palette(data: Buffer, n: number): { color: RGB, hue: number }[] {
         const total = near.reduce((a, k) => a + weight[k], 0) || 1;
         const avg = [0, 1, 2].map(c => near.reduce((a, k) => a + sums[k][c], 0) / total);
         const [h, s, v] = hsv(avg[0], avg[1], avg[2]);
-        return { color: from_hsv(h, Math.max(s, 0.75), Math.min(0.85, Math.max(v, 0.6))), hue: h };
+        // muted like real print inks, not screen colours: saturation 45–60%, brightness 55–75%
+        return { color: from_hsv(h, Math.min(0.6, Math.max(s, 0.45)), Math.min(0.75, Math.max(v, 0.55))), hue: h };
     };
     let first = smooth.indexOf(Math.max(...smooth));
     // green is preferred: it leads whenever greens (75–165°) make up GREEN_SHARE of the
