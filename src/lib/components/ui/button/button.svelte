@@ -31,6 +31,7 @@
 </script>
 
 <script>
+	/** @type {{ class?: string, variant?: keyof typeof buttonVariants.variants.variant, size?: keyof typeof buttonVariants.variants.size, ref?: any, href?: string, type?: "button" | "submit" | "reset", disabled?: boolean, children?: import("svelte").Snippet, [key: string]: any }} */
 	let {
 		class: className,
 		variant = "default",

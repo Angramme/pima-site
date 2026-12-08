@@ -1,5 +1,6 @@
 import prisma from '#lib/prisma'
 import { INTERNAL_ERROR } from '#lib/utils'
+import { is_object_id } from '#lib/validation'
 
 /** @type {import('./$types').PageServerLoad} */
 export async function load({ locals, depends }) {
@@ -74,7 +75,7 @@ export const actions = {
             return { creation_failure: "form data incomplete" };
 
         const id = data.get("id")?.toString();
-        if (!id)
+        if (!is_object_id(id))
             return { creation_failure: "form data incomplete" };
 
         try {
@@ -114,7 +115,7 @@ export const actions = {
             return { creation_failure: "form data incomplete" };
 
         const id = data.get("id")?.toString();
-        if (!id)
+        if (!is_object_id(id))
             return { creation_failure: "form data incomplete" };
 
         try {
@@ -154,7 +155,7 @@ export const actions = {
             return { creation_failure: "form data incomplete" };
 
         const id = data.get("id")?.toString();
-        if (!id)
+        if (!is_object_id(id))
             return { creation_failure: "form data incomplete" };
 
         try {

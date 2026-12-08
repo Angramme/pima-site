@@ -1,6 +1,7 @@
 <script lang="ts">
-    import DOMPurify from "dompurify";
-    import { browser } from "$app/env";
+    import xss_module from "xss";
+    // CommonJS package: at runtime its exports hang off the default import
+    const xss = xss_module as unknown as typeof import("xss");
     import { marked } from "marked";
     import type { RendererObject } from 'marked';
 
@@ -24,12 +25,15 @@
 
     marked.use({ renderer });
 
-    // Synchronous, so entries have their full height on the first client render and
-    // back navigation restores the scroll position. DOMPurify needs a DOM, so the
-    // server renders nothing and the browser fills it in.
-    const renderedHtml = $derived(
-        browser ? DOMPurify.sanitize(marked.parse(markdown ?? "???", { async: false })) : ""
-    );
+    // Allow the default safe tags plus the classes our renderer adds above.
+    const whiteList = xss.getDefaultWhiteList();
+    for(const tag of ["h3", "p", "ul", "ol", "li", "hr", "div", "code", "pre"])
+        whiteList[tag] = [...(whiteList[tag] ?? []), "class"];
+    const sanitizer = new xss.FilterXSS({ whiteList, stripIgnoreTagBody: ["script", "style"] });
+
+    // Synchronous and identical on server and browser: entries are in the server HTML,
+    // and have their full height on first render so back navigation restores scroll.
+    const renderedHtml = $derived(sanitizer.process(marked.parse(markdown ?? "???", { async: false })));
 </script>
 
 <div class="max-w-[68ch] leading-relaxed">{@html renderedHtml}</div>

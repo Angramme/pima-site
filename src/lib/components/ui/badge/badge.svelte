@@ -23,6 +23,7 @@
 <script>
 	import { cn } from "#lib/util.js";
 
+	/** @type {{ class?: string, variant?: keyof typeof badgeVariants.variants.variant, ref?: any, href?: string | null, children?: import("svelte").Snippet, [key: string]: any }} */
 	let {
 		ref = $bindable(null),
 		href,

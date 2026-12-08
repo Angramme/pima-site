@@ -1,0 +1,86 @@
+// Server-side checks for user-submitted forms. Each parser returns either the
+// cleaned values or a French error message to show next to the form.
+
+export const LIMITS = {
+    name: 100,
+    short_text: 200,
+    email: 254,
+    description: 20_000,
+    list_items: 30,
+} as const;
+
+const OBJECT_ID = /^[0-9a-f]{24}$/;
+
+/** true if the value looks like a MongoDB ObjectId */
+export function is_object_id(value: unknown): value is string {
+    return typeof value == "string" && OBJECT_ID.test(value);
+}
+
+/** first and last year of graduation that we accept */
+function grad_year_range(){
+    return [1990, new Date().getFullYear() + 6];
+}
+
+/** parses a graduation year, or returns null if it is not a plausible year */
+export function parse_grad_year(raw: string | undefined): number | null {
+    const year = Number(raw);
+    const [min, max] = grad_year_range();
+    return Number.isInteger(year) && year >= min && year <= max ? year : null;
+}
+
+type Parsed<T> = { ok: true, value: T } | { ok: false, error: string };
+
+/**
+ * Parses the "Mes données" form of /restricted/user.
+ * Lists arrive comma separated; empty averages are stored as null.
+ */
+export function parse_profile_form(data: FormData): Parsed<{
+    prenom: string, nom: string, email: string | null, choisi: string, description: string,
+    grad_year: number, moyenneL2: number | null, moyenneL3: number | null,
+    admis: string[], contact: string[], nationalite: string[], travails: string[],
+    public_description: boolean,
+}> {
+    const text = (k: string) => data.get(k)?.toString().trim() ?? "";
+    const fail = (error: string) => ({ ok: false as const, error });
+
+    const prenom = text("prenom");
+    const nom = text("nom");
+    if(prenom.length == 0) return fail("Le prénom est obligatoire.");
+    if(prenom.length > LIMITS.name || nom.length > LIMITS.name) return fail(`Le nom et le prénom sont limités à ${LIMITS.name} caractères.`);
+
+    const email = text("email");
+    if(email.length > LIMITS.email || (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) return fail("Adresse email invalide.");
+
+    const choisi = text("choisi");
+    if(choisi.length > LIMITS.short_text) return fail(`Le choix actuel est limité à ${LIMITS.short_text} caractères.`);
+
+    const description = text("description");
+    if(description.length > LIMITS.description) return fail(`La description est limitée à ${LIMITS.description} caractères.`);
+
+    const grad_year = parse_grad_year(text("grad_year"));
+    if(grad_year === null) return fail("Année de diplôme invalide.");
+
+    const average = (k: string): number | null | undefined => {
+        const raw = text(k).replace(",", ".");
+        if(raw == "") return null;
+        const n = Number(raw);
+        return Number.isFinite(n) && n >= 0 && n <= 20 ? n : undefined;
+    };
+    const moyenneL2 = average("moyenneL2");
+    const moyenneL3 = average("moyenneL3");
+    if(moyenneL2 === undefined || moyenneL3 === undefined) return fail("Les moyennes doivent être comprises entre 0 et 20.");
+
+    const lists: Record<string, string[]> = {};
+    for(const k of ["admis", "contact", "nationalite", "travails"]){
+        const items = text(k).split(",").map(x => x.trim()).filter(x => x.length > 0);
+        if(items.length > LIMITS.list_items || items.some(x => x.length > LIMITS.short_text))
+            return fail(`Chaque liste est limitée à ${LIMITS.list_items} éléments de ${LIMITS.short_text} caractères.`);
+        lists[k] = items;
+    }
+
+    return { ok: true, value: {
+        prenom, nom, email: email || null, choisi, description, grad_year, moyenneL2, moyenneL3,
+        admis: lists.admis, contact: lists.contact, nationalite: lists.nationalite, travails: lists.travails,
+        public_description: data.has("public_description"),
+    } };
+}

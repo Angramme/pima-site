@@ -97,7 +97,9 @@ export async function check_password(login: string, pwd: string){
     }
     const { ok, rehash } = await verify_password(login, pwd, user.password);
     if(!ok) return null;
-    if(rehash){
+    // Vercel preview deployments share the production database: upgrading a hash there
+    // would lock that user out of the production site while it still runs older code.
+    if(rehash && process.env.VERCEL_ENV != "preview"){
         await prisma.user.update({
             where: { id: user.id },
             data: { password: await hash_password(pwd) },

@@ -3,6 +3,7 @@ import { check_new_password, check_password, hash_password } from '#lib/sessions
 import { create_setup_token, delete_user_dependents, setup_link } from '#lib/setup_tokens';
 import { capFirst, INTERNAL_ERROR } from '#lib/utils';
 import { sendCreationMail } from '#lib/mail';
+import { LIMITS, parse_grad_year, parse_profile_form } from '#lib/validation';
 
 /** @type {import('./$types').PageServerLoad} */
 export async function load({ locals, depends }) {
@@ -65,46 +66,11 @@ export const actions = {
     update_data: async ({ request, locals }) => {
         const data = await request.formData();
 
-        const keys_to_update = [
-            "admis",
-            "choisi",
-            "grad_year",
-            "email",
-            "contact",
-            "nom",
-            "prenom",
-            "nationalite",
-            "description",
-            "travails",
-            "moyenneL2",
-            "moyenneL3",
-            "public_description",
-        ];
-        const list_entries = [
-            "nationalite",
-            "contact",
-            "admis",
-            "travails",
-        ];
-        const number_entries = [ 
-            "grad_year",
-            "moyenneL2",
-            "moyenneL3",
-        ];
-        const bool_entries = [
-            "public_description",
-        ];
-
         if(!locals.user) return { update_failure: "user logged out!" };
-        if(keys_to_update.some(k=>!data.has(k) && !bool_entries.includes(k))) return { update_failure: "Invalid form data submitted!" };
 
-        let prisma_data = Object();
-        prisma_data["sleeping"] = false;
-        for(let k of keys_to_update) prisma_data[k] = data.get(k)?.toString().trim();
-        /// @ts-ignore
-        for(let k of list_entries) prisma_data[k] = prisma_data[k].split(",").map(x=>x.trim());
-        for(let k of number_entries) prisma_data[k] = Number(prisma_data[k]);
-        for(let k of bool_entries) prisma_data[k] = prisma_data[k] ? true : false;
+        const parsed = parse_profile_form(data);
+        if(!parsed.ok) return { update_failure: parsed.error };
+        const prisma_data = { ...parsed.value, sleeping: false };
 
         try{
             await prisma.user.update({
@@ -139,10 +105,13 @@ export const actions = {
         if(!data.has("prenom") || !data.has("nom") || !data.has("grad_year"))
             return { creation_failure: "form data incomplete" };
 
-        const prenom = data.get("prenom")?.toString() || ""; 
-        const nom = data.get("nom")?.toString() || ""; 
+        const prenom = data.get("prenom")?.toString().trim() || ""; 
+        const nom = data.get("nom")?.toString().trim() || ""; 
+        if(!prenom || !nom || prenom.length > LIMITS.name || nom.length > LIMITS.name)
+            return { creation_failure: "prénom et nom requis (100 caractères max)" };
         let login = `${nom.toLowerCase()}-${prenom.toLowerCase()}`; 
-        const grad_year = Number(data.get("grad_year")?.toString()) || 0; 
+        const grad_year = parse_grad_year(data.get("grad_year")?.toString());
+        if(grad_year === null) return { creation_failure: "année de diplôme invalide" };
 
         // make login unique
         const logins = (await prisma.user.findMany({
@@ -186,6 +155,8 @@ export const actions = {
 
         if(emails_s.length == 0)
             return { creation_failure: "no emails provided, invalid request!" };
+        if(emails_s.length > 200)
+            return { creation_failure: "200 comptes maximum par envoi" };
         
         const email_correct = 
             /**
@@ -220,7 +191,8 @@ export const actions = {
                 return login;
             }));
 
-        const grad_year = Number(data.get("grad_year")?.toString()) || 0; 
+        const grad_year = parse_grad_year(data.get("grad_year")?.toString());
+        if(grad_year === null) return { creation_failure: "année de diplôme invalide" };
 
         const created: { id: string, prenom: string, nom: string, login: string, email: string, token: string }[] = [];
         try{

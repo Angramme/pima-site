@@ -1,7 +1,22 @@
+import type { Handle } from "@sveltejs/kit/hooks";
 import { session_get_user } from "#lib/sessions"
 
-/** @type {import('@sveltejs/kit').Handle} */
-export async function handle({ event, resolve }) {
+// sent with every response; the Content-Security-Policy itself comes from SvelteKit (vite.config.js)
+const SECURITY_HEADERS: Record<string, string> = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
+    "Strict-Transport-Security": "max-age=63072000; includeSubDomains",
+};
+
+export const handle: Handle = async ({ event, resolve }) => {
+    const response = await authenticate({ event, resolve });
+    for(const [name, value] of Object.entries(SECURITY_HEADERS)) response.headers.set(name, value);
+    return response;
+};
+
+const authenticate: Handle = async ({ event, resolve }) => {
     if(event.locals.user) return resolve(event);
 
     const url = new URL(event.request.url);
@@ -22,4 +37,4 @@ export async function handle({ event, resolve }) {
     event.locals.user = user;
 
     return resolve(event);
-}
+};

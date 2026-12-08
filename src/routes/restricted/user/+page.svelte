@@ -126,9 +126,6 @@
 {#if form?.pwd_rst_missing}<p class="error">Manque de mot de passe!</p>{/if}
 {#if form?.pwd_rst_incorrect}<p class="error">Mot de passe incorrect!</p>{/if}
 {#if form?.pwd_rst_success}<p class="success">Changement réussi!</p>{/if}
-{#if form?.disconnected}
-    <p class="success">Déconnexion réussie!</p>
-{/if}
 {#if form?.update_success}<p class="success">Mise a jour réussie!</p>{/if}
 {#if form?.update_failure}<p class="error">
         Erreur de mise à jour: "{form.update_failure}""

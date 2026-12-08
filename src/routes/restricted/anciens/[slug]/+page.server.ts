@@ -2,12 +2,16 @@ import { error } from '@sveltejs/kit';
 import prisma from '#lib/prisma';
 import { delete_user_dependents } from '#lib/setup_tokens';
 import { INTERNAL_ERROR } from '#lib/utils';
+import { is_object_id } from '#lib/validation';
 
 /** @type {import('./$types').PageServerLoad} */
-export function load({ params, locals, depends }) {
+export async function load({ params, locals, depends }) {
     depends("user:update");
 
-    let user = prisma.user.findFirst({
+    // not an ObjectId: Prisma would throw, and it cannot match anyone anyway
+    if(!is_object_id(params.slug)) throw error(404, "Cette personne n'est pas répertoriée");
+
+    const user = await prisma.user.findFirst({
         where: {
             id: params.slug,
         },
@@ -35,12 +39,10 @@ export function load({ params, locals, depends }) {
             createdAt: true,
         }
     })
-    if(user != null) 
-        return {
-            subject: user,
-        };
-    else
-        throw error(404, "Cette personne n'est pas repertorié");
+    if(!user) throw error(404, "Cette personne n'est pas répertoriée");
+    return {
+        subject: user,
+    };
 };
 
 /** @type {import('./$types').Actions} */
