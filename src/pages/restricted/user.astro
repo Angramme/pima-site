@@ -1,0 +1,271 @@
+---
+import { actions } from "astro:actions";
+import { eq } from "drizzle-orm";
+import Base from "#layouts/Base.astro";
+import PageTitle from "#components/PageTitle.astro";
+import ProfileForm from "#components/ProfileForm.tsx";
+import DeleteAccount from "#components/DeleteAccount.tsx";
+import CopyButton from "#components/CopyButton.tsx";
+import db, { users } from "#lib/db";
+
+const me = Astro.locals.user!;
+
+const deleted = Astro.getActionResult(actions.deleteAccount);
+if(deleted && !deleted.error) return Astro.redirect("/", 303);
+
+const pwd = Astro.getActionResult(actions.changePassword);
+const profile_result = Astro.getActionResult(actions.updateProfile);
+const created = Astro.getActionResult(actions.createAccount);
+const mass_created = Astro.getActionResult(actions.massCreateAccounts);
+
+const [profile] = await db
+    .select({
+        prenom: users.prenom, nom: users.nom, email: users.email, grad_year: users.grad_year, choisi: users.choisi,
+        moyenneL2: users.moyenneL2, moyenneL3: users.moyenneL3, public_description: users.public_description,
+        description: users.description, admis: users.admis, contact: users.contact, nationalite: users.nationalite,
+        travails: users.travails,
+    })
+    .from(users)
+    .where(eq(users.id, me.id));
+---
+
+<Base title="Profil">
+    <PageTitle title="Mon compte" banner="/img/banners/5.jpg">
+        Vos modifications sont enregistrées automatiquement.
+    </PageTitle>
+
+    <div class="swiss-grid pb-24">
+    <!-- one text column (4-10); elements marked .wide span the whole grid -->
+    <div class="account col-span-4 md:col-span-12">
+
+    <!-- without JavaScript, the profile form posts here -->
+    {profile_result?.error && <p class="error">Erreur de mise à jour : {profile_result.error.message}</p>}
+    {profile_result && !profile_result.error && <p class="success">Mise à jour réussie !</p>}
+
+    {profile
+        ? <ProfileForm client:load profile={profile} action={String(actions.updateProfile)} hidden={me.sleeping} />
+        : <p class="error">Erreur interne ! Données indisponibles !</p>}
+
+    <form method="POST" action={actions.changePassword}>
+        <fieldset id="pwd_chg">
+            <legend>Réinitialisation mot de passe</legend>
+            {pwd?.error && <p class="error">{pwd.error.message}</p>}
+            {pwd && !pwd.error && <p class="success">Changement réussi !</p>}
+            <table>
+                <tbody>
+                    <tr>
+                        <td><label for="old_pwd">Ancien mot de passe</label></td>
+                        <td><input name="old_pwd" id="old_pwd" type="password" autocomplete="current-password" required /></td>
+                    </tr>
+                    <tr>
+                        <td><label for="new_pwd">Nouveau mot de passe</label></td>
+                        <td><input name="new_pwd" id="new_pwd" type="password" minlength="12" autocomplete="new-password" required /></td>
+                    </tr>
+                    <tr>
+                        <td><label for="rep_pwd">Confirmer nouveau mot de passe</label></td>
+                        <td><input name="rep_pwd" id="rep_pwd" type="password" minlength="12" autocomplete="new-password" required /></td>
+                    </tr>
+                    <tr>
+                        <td></td>
+                        <td><button type="submit">Changer</button></td>
+                    </tr>
+                </tbody>
+            </table>
+        </fieldset>
+    </form>
+
+    <DeleteAccount client:load action={String(actions.deleteAccount)} error={deleted?.error?.message ?? null} />
+
+    {me.admin && (
+        <>
+            <form method="POST" action={actions.createAccount}>
+                <fieldset class="admin">
+                    <legend>Admin</legend>
+                    <fieldset>
+                        <legend>Créer un compte</legend>
+                        {created?.error && <p class="error">Erreur : {created.error.message}</p>}
+                        {created?.data && (
+                            <>
+                                <p class="success">Création réussie ! login : {created.data.login}</p>
+                                <p>
+                                    Lien de création du mot de passe :
+                                    <code>{created.data.setup_link}</code>
+                                    <CopyButton client:load text={created.data.setup_link} />
+                                </p>
+                            </>
+                        )}
+                        <table>
+                            <tbody>
+                                <tr>
+                                    <td><label for="create_prenom">prénom</label></td>
+                                    <td><input name="prenom" id="create_prenom" type="text" required /></td>
+                                </tr>
+                                <tr>
+                                    <td><label for="create_nom">nom</label></td>
+                                    <td><input name="nom" id="create_nom" type="text" required /></td>
+                                </tr>
+                                <tr>
+                                    <td><label for="create_grad_year">année fin L3</label></td>
+                                    <td><input name="grad_year" id="create_grad_year" type="number" required /></td>
+                                </tr>
+                                <tr>
+                                    <td></td>
+                                    <td><button type="submit">Créer</button></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <p class="info">
+                            Après la création, envoyez le lien à la personne : elle y
+                            choisira son mot de passe. Le lien est valable 7 jours et
+                            ne fonctionne qu'une fois.
+                        </p>
+                    </fieldset>
+                </fieldset>
+            </form>
+            <form method="POST" action={actions.massCreateAccounts}>
+                <fieldset class="admin">
+                    <legend>Admin</legend>
+                    <fieldset>
+                        <legend>Créer des comptes à partir des emails</legend>
+                        {mass_created?.error && <p class="error">Erreur : {mass_created.error.message}</p>}
+                        {mass_created?.data && <p class="success">Création réussie ! logins : {mass_created.data.logins.join("; ")}</p>}
+                        <table>
+                            <tbody>
+                                <tr>
+                                    <td><label for="create_emails">emails (séparés par « ; »)</label></td>
+                                    <td><textarea name="emails" id="create_emails" rows={3} cols="40" required></textarea></td>
+                                </tr>
+                                <tr>
+                                    <td><label for="create_grad_year2">année fin L3</label></td>
+                                    <td><input name="grad_year" id="create_grad_year2" type="number" required /></td>
+                                </tr>
+                                <tr>
+                                    <td></td>
+                                    <td><button type="submit">Créer</button></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <p class="info">
+                            Entrez les emails des personnes et l'année de leur L3
+                        </p>
+                    </fieldset>
+                </fieldset>
+            </form>
+        </>
+    )}
+    </div>
+    </div>
+</Base>
+
+<style is:global>
+    /* is:global: the islands' markup (the profile form) has no scoped class; everything stays under .account */
+    .account,
+    .account-form {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        column-gap: 1rem;
+    }
+    .account-form {
+        row-gap: 2rem;
+    }
+    /* islands are wrapped in <astro-island>, which is display: contents */
+    .account > *,
+    .account > astro-island > *,
+    .account-form > * {
+        grid-column: 1 / -1;
+    }
+    @media (min-width: 48rem) {
+        .account,
+        .account-form {
+            grid-template-columns: repeat(12, minmax(0, 1fr));
+            column-gap: 1.5rem;
+        }
+        .account > *,
+        .account > astro-island > *,
+        .account-form > * {
+            grid-column: 4 / span 7;
+        }
+        .account > .wide,
+        .account > astro-island > .wide,
+        .account-form > .wide {
+            grid-column: 1 / -1;
+        }
+    }
+    .account fieldset {
+        margin-top: 6rem;
+    }
+    .account legend {
+        font-size: 1.5rem;
+        margin-bottom: 2rem;
+    }
+    .account fieldset fieldset {
+        margin-top: 3rem;
+    }
+    .account fieldset fieldset legend {
+        font-size: 1.125rem;
+        margin-bottom: 1rem;
+    }
+    .account .danger legend,
+    .account .error {
+        color: var(--swiss-red);
+    }
+    .account .success,
+    .account .info {
+        color: var(--muted-foreground);
+    }
+    .account .info {
+        margin-top: 1rem;
+        font-size: 0.875rem;
+    }
+    .account table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0 0.75rem;
+    }
+    .account table tr td:first-child {
+        width: 14rem;
+        color: var(--muted-foreground);
+        padding-right: 1.5rem;
+    }
+    .account fieldset input:not([type="checkbox"]):not([type="button"]),
+    .account fieldset textarea {
+        width: 100%;
+        border: 0;
+        border-bottom: 1px solid var(--foreground);
+        background: transparent;
+        padding: 0.5rem 0;
+        outline: none;
+    }
+    .account fieldset input[type="button"],
+    .account fieldset button {
+        border: 1px solid var(--foreground);
+        padding: 0.5rem 1.25rem;
+        margin-right: 0.5rem;
+        cursor: pointer;
+        background: transparent;
+    }
+    .account fieldset input[type="button"]:hover:enabled,
+    .account fieldset button:hover:enabled {
+        background: var(--foreground);
+        color: var(--background);
+    }
+    .account input:disabled,
+    .account button:disabled {
+        opacity: 0.3;
+        cursor: not-allowed;
+    }
+    .account .danger input[type="button"],
+    .account .danger button {
+        border-color: var(--swiss-red);
+        color: var(--swiss-red);
+    }
+    .account .checkbox {
+        width: 1rem;
+        height: 1rem;
+        flex-shrink: 0;
+        accent-color: var(--foreground);
+    }
+    .account code {
+        word-break: break-all;
+    }
+</style>

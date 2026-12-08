@@ -1,111 +1,106 @@
-import type { Cookies } from "@sveltejs/kit";
-import prisma from "$lib/prisma";
-import { createHash } from 'node:crypto';
-import { PASSWORD_HASH_SALT } from '$env/static/private'
+import type { AstroCookies } from "astro";
+import { PASSWORD_HASH_SALT } from "astro:env/server";
+import { eq, lt } from "drizzle-orm";
+import { randomBytes } from "node:crypto";
+import db, { sessions, users } from "#lib/db";
+import { hash_password, hash_token, new_token, verify_password } from "#lib/passwords";
 
-const SESSION_ID_COOKIE = "sessionID";
+// Not "sessionID", the name the pre-2026 site used for its ObjectId sessions
+const SESSION_ID_COOKIE = "session";
+const SESSION_MAX_AGE = 3*60*60; // seconds
 
-/**
- * hashes password with the hash function
- * @param {string} usr login
- * @param {string} pwd password
- */
-export function hash_password(usr: string, pwd: string){
-    // The SHA-3 hash algorithm is the latest member of the Secure Hash Algorithm family. 
-    // SHA-3 was originally called “Keccak”. The Keccak algorithm is the winner in the 
-    // NIST hash function competition.
-    const hash = createHash('sha3-256');
-    hash.update(usr+pwd+PASSWORD_HASH_SALT);
-    const hex = hash.digest("hex");
-    return hex;
-}
-
-/**
- * Logs the user in and returns a sessionID
- * @param {string} user_login login
- * @param {string} user_pwd  paszsword
- */
-export async function log_in_user(user_login: string, user_pwd: string){
-    // verify password and retreive user id
-    const user_id = await check_password(user_login, user_pwd);
-    if(!user_id) return null;    
-    
-    // delete all older sessions
-    await prisma.session.deleteMany({
-        where: { user_id },
-    });
-    
-    // create new session
-    const session = await prisma.session.create({
-        data: { user_id, }
-    });
-    return session.id;
-}
-
-/**
- * Get the user associated to the sessionID
- * @param {Cookies} cookies 
- */
-export async function session_get_user(cookies: Cookies){
-    const sessionID = cookies.get(SESSION_ID_COOKIE);
-    if(!sessionID) return null;
-    const rec = await prisma.session.findFirst({
-        where: { id: sessionID },
-        select: { 
-            user: { select: { // verify if is consistent with app.d.ts,},
-                id: true,
-                prenom: true,
-                nom: true,
-                admin: true,
-                login: true,
-                sleeping: true,
-            } }, 
-            createdAt: true,
-        }
-    });
-    if(!rec) return null;
-    // check if lived for more than 3 hours 
-    const now = new Date().getTime();
-    const diff = now - rec.createdAt.getTime();
-    if(diff > 3*60*60*1000){
-        prisma.session.delete({
-            where: { id: sessionID },
-        });
-        return null;
-    };
-    return rec.user;
-}
+let dummy_hash: Promise<string> | undefined;
 
 /**
  * Verifies password and returns users id if correct, null otherwise
- * @param {string} login login
- * @param {string} pwd  password
  */
 export async function check_password(login: string, pwd: string){
-    const user = await prisma.user.findFirst({
-        where: {
-            login: login,
-        },
-        select: {
-            id: true,
-            password: true,
-        }
-    });
-    if(!user) return null;
-    if(hash_password(login, pwd) != user.password) return null;
-
+    const [user] = await db.select({ id: users.id, password: users.password }).from(users).where(eq(users.login, login));
+    if(!user){
+        // spend the same time as for a real account so logins cannot be probed by timing
+        dummy_hash ??= hash_password(randomBytes(16).toString("hex"));
+        await verify_password(login, pwd, await dummy_hash, PASSWORD_HASH_SALT);
+        return null;
+    }
+    const { ok, rehash } = await verify_password(login, pwd, user.password, PASSWORD_HASH_SALT);
+    if(!ok) return null;
+    // The old site keeps its own copy of the data in MongoDB, so upgrading here cannot lock anyone out of it
+    if(rehash) await db.update(users).set({ password: await hash_password(pwd) }).where(eq(users.id, user.id));
     return user.id;
 }
 
 /**
- * 
- * @param {Cookies} cookies 
+ * Starts a new session for the user, ending any previous one, and returns its token
  */
-export async function end_session(cookies: Cookies){
-    const sessionID = cookies.get(SESSION_ID_COOKIE);
-    if(!sessionID) return false;
-    await prisma.session.delete({
-        where: { id: sessionID }
+export async function start_session(user_id: string){
+    const token = new_token();
+    await db.insert(sessions).values({ user_id, token_hash: hash_token(token) })
+        .onConflictDoUpdate({ target: sessions.user_id, set: { token_hash: hash_token(token), createdAt: new Date() } });
+    return token;
+}
+
+/**
+ * Logs the user in and returns a session token, or null if the password is wrong
+ */
+export async function log_in_user(login: string, pwd: string){
+    const user_id = await check_password(login, pwd);
+    return user_id ? start_session(user_id) : null;
+}
+
+/**
+ * @param token session token returned by log_in_user
+ */
+export function set_session_cookie(cookies: AstroCookies, token: string){
+    cookies.set(SESSION_ID_COOKIE, token, {
+        path: '/',
+        httpOnly: true,
+        secure: import.meta.env.PROD,
+        sameSite: 'lax',
+        maxAge: SESSION_MAX_AGE,
     });
+}
+
+/**
+ * Get the user associated to the session cookie
+ */
+export async function session_get_user(cookies: AstroCookies): Promise<App.Locals["user"]> {
+    const token = cookies.get(SESSION_ID_COOKIE)?.value;
+    if(!token) return null;
+    const [rec] = await db
+        .select({
+            // keep in sync with App.Locals in src/env.d.ts
+            createdAt: sessions.createdAt,
+            user: { id: users.id, prenom: users.prenom, nom: users.nom, admin: users.admin, login: users.login, sleeping: users.sleeping },
+        })
+        .from(sessions)
+        .innerJoin(users, eq(users.id, sessions.user_id))
+        .where(eq(sessions.token_hash, hash_token(token)));
+    if(!rec){
+        cookies.delete(SESSION_ID_COOKIE, { path: '/' });
+        return null;
+    }
+    if(Date.now() - rec.createdAt.getTime() > SESSION_MAX_AGE*1000){
+        await db.delete(sessions).where(eq(sessions.token_hash, hash_token(token)));
+        cookies.delete(SESSION_ID_COOKIE, { path: '/' });
+        return null;
+    }
+    return rec.user;
+}
+
+export async function end_session(cookies: AstroCookies){
+    const token = cookies.get(SESSION_ID_COOKIE)?.value;
+    if(!token) return false;
+    await db.delete(sessions).where(eq(sessions.token_hash, hash_token(token)));
+    cookies.delete(SESSION_ID_COOKIE, { path: '/' });
     return true;
+}
+
+/**
+ * Deletes the sessions older than their cookie (left behind by users who never came back); returns how many
+ */
+export async function delete_expired_sessions(){
+    const deleted = await db.delete(sessions)
+        .where(lt(sessions.createdAt, new Date(Date.now() - SESSION_MAX_AGE*1000)))
+        .returning({ token_hash: sessions.token_hash });
+    return deleted.length;
 }

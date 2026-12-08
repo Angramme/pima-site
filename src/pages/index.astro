@@ -1,0 +1,61 @@
+---
+import { count, lte } from "drizzle-orm";
+import Base from "#layouts/Base.astro";
+import PageTitle from "#components/PageTitle.astro";
+import db, { users } from "#lib/db";
+
+const links = [
+    ['Discord', 'https://discord.gg/S8NJDG84'],
+    ['LinkedIn', 'https://www.linkedin.com/groups/8184888/'],
+    ['Google Drive', '/restricted/external/Google Drive'],
+];
+
+const [[{ members }], [{ anciens }]] = await Promise.all([
+    db.select({ members: count() }).from(users),
+    db.select({ anciens: count() }).from(users).where(lte(users.grad_year, new Date().getFullYear())),
+]);
+---
+
+<Base>
+    <PageTitle title="Double majeure Mathématiques Informatique" banner="/img/banners/1.jpg">
+        Anciens étudiants du parcours PIMA, Sorbonne Université. Site non officiel.
+    </PageTitle>
+
+    <section class="swiss-grid py-12">
+        <h2 class="label col-span-4 mb-4 md:col-span-3 md:mb-0">À propos</h2>
+        <div class="col-span-4 space-y-4 md:col-span-6">
+            <p>
+                Ce site est maintenu par les étudiants de la double majeure Mathématiques et
+                Informatique de Sorbonne Université. Il rassemble des comptes rendus rédigés par
+                les anciens, les démarches administratives, et des conseils pour les lettres de
+                recommandation, de motivation et les CV.
+            </p>
+            <p>
+                Vous y trouverez aussi les anciens de la PIMA qui ont intégré les écoles que vous
+                visez. Une fois admis à votre tour, partagez votre expérience pour les promotions
+                suivantes.
+            </p>
+            <p class="text-muted-foreground">
+                {members} membres, dont {anciens} anciens.
+                L'accès est réservé aux étudiants et anciens de la PIMA.
+            </p>
+        </div>
+    </section>
+
+    <section class="swiss-grid py-12">
+        <h2 class="label col-span-4 mb-4 md:col-span-3 md:mb-0">Liens</h2>
+        <ul class="col-span-4 space-y-1 md:col-span-6">
+            {links.map(([name, link]) => <li><a href={link}>{name}</a></li>)}
+        </ul>
+    </section>
+
+    <section class="swiss-grid py-12">
+        <h2 class="label col-span-4 mb-4 md:col-span-3 md:mb-0">Contribuer</h2>
+        <p class="col-span-4 md:col-span-6">
+            Suivez les instructions du
+            <a target="_blank" rel="noopener" href="https://github.com/Angramme/pima-site">dépôt GitHub</a>.
+            Pour le Google Drive, demandez les droits à un administrateur (listés sur la page
+            <a href="/login">connexion</a>).
+        </p>
+    </section>
+</Base>

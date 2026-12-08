@@ -1,0 +1,23 @@
+---
+import { actions } from "astro:actions";
+
+// prerendered pages (the réglementation) have no cookies to read, and do not show the banner
+const show = !Astro.isPrerendered && !Astro.cookies.has("cookies_accepted") && !Astro.url.pathname.startsWith("/reglementation");
+---
+
+{show && (
+    <div class="fixed inset-x-0 bottom-0 z-50 bg-muted">
+        <div class="wrap">
+            <div class="swiss-grid items-center gap-y-4 py-6">
+                <p class="label col-span-4 text-sm md:col-span-3">Cookies</p>
+                <p class="col-span-4 text-sm md:col-span-6">
+                    Ce site utilise uniquement les cookies essentiels à son fonctionnement.
+                    Voir la <a target="_blank" href="/reglementation/cookie_policy">politique des cookies</a>.
+                </p>
+                <form method="POST" action={actions.acceptCookies} class="col-span-4 md:col-span-3 md:text-right">
+                    <button type="submit" class="btn">J'accepte</button>
+                </form>
+            </div>
+        </div>
+    </div>
+)}

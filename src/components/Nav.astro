@@ -1,0 +1,49 @@
+---
+import { actions } from "astro:actions";
+
+const pages: [string, string][] = [
+    ["/", "Accueil"],
+    ["/restricted/anciens", "Anciens"],
+    ["/conseils", "Conseils"],
+    ["/restricted/external/Google Drive", "Drive"],
+];
+
+const user = Astro.locals.user;
+const path = Astro.url.pathname;
+const is_current = (link: string) => link == "/" ? path == "/" : path.startsWith(encodeURI(link));
+const link_class = (link: string) => `no-underline ${is_current(link) ? "" : "text-muted-foreground hover:text-foreground"}`;
+---
+
+<header class="sticky top-0 z-40 bg-background">
+    <div class="wrap">
+    <nav class="swiss-grid items-baseline py-6">
+        <a href="/" class="col-span-4 text-base tracking-tight no-underline hover:text-foreground md:col-span-3">
+            Æ PIMA
+        </a>
+        <ul class="col-span-4 mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm md:col-span-6 md:mt-0">
+            {pages.map(([link, name]) => (
+                <li>
+                    <a href={link} aria-current={is_current(link) ? "page" : undefined} class={link_class(link)}>{name}</a>
+                </li>
+            ))}
+        </ul>
+        <div class="col-span-4 mt-3 flex gap-x-6 text-sm md:col-span-3 md:mt-0 md:justify-end">
+            {user ? (
+                <>
+                    <span>{user.prenom}</span>
+                    <a
+                        href="/restricted/user"
+                        aria-current={is_current("/restricted/user") ? "page" : undefined}
+                        class={link_class("/restricted/user")}
+                    >Profil</a>
+                    <form method="POST" action={actions.logout}>
+                        <button type="submit" class="cursor-pointer text-muted-foreground hover:text-foreground">Déconnexion</button>
+                    </form>
+                </>
+            ) : (
+                <a href="/login" class="no-underline">Connexion</a>
+            )}
+        </div>
+    </nav>
+    </div>
+</header>

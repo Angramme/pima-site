@@ -1,0 +1,9 @@
+---
+// The text is generated HTML that is not well-formed enough for the Astro compiler: included as is.
+import Legal from "#layouts/Legal.astro";
+import html from "../../legal/terms_of_use.html?raw";
+export const prerender = true;
+---
+<Legal>
+    <Fragment set:html={html} />
+</Legal>

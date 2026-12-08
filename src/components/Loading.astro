@@ -1,0 +1,35 @@
+---
+// Shows that the site is waiting for the server: the pressed button of a form, or the followed
+// link once it takes longer than a moment, gets a spinner (the CSS is in global.css).
+// Islands that call actions themselves (votes, the profile form) show their own.
+---
+
+<script>
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    document.addEventListener("submit", (e) => {
+        if(e.defaultPrevented) return; // handled by an island
+        const form = e.target as HTMLFormElement;
+        // a second press would post again
+        if(form.dataset.busy){ e.preventDefault(); return; }
+        form.dataset.busy = "true";
+        // not disabled: a disabled button would drop its name from the form data (setAdmin reads it)
+        (e.submitter ?? form.querySelector("button:not([type=button])"))?.setAttribute("aria-busy", "true");
+    });
+
+    document.addEventListener("click", (e) => {
+        const a = (e.target as Element).closest?.("a[href]") as HTMLAnchorElement | null;
+        if(!a || e.defaultPrevented || e.button != 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        if(a.target || a.hasAttribute("download") || a.origin != location.origin) return;
+        if(a.pathname == location.pathname && a.search == location.search) return; // a #fragment
+        clearTimeout(timer);
+        timer = setTimeout(() => a.setAttribute("aria-busy", "true"), 150);
+    });
+
+    // coming back with the back button restores the page as it was left
+    addEventListener("pageshow", () => {
+        clearTimeout(timer);
+        for(const el of document.querySelectorAll('[aria-busy="true"]')) el.removeAttribute("aria-busy");
+        for(const el of document.querySelectorAll<HTMLElement>("form[data-busy]")) delete el.dataset.busy;
+    });
+</script>

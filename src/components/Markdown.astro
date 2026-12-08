@@ -1,0 +1,8 @@
+---
+import { render_markdown } from "#lib/markdown";
+
+interface Props { markdown: string | null | undefined }
+const { markdown } = Astro.props;
+---
+
+<div class="max-w-[68ch] leading-relaxed" set:html={render_markdown(markdown)} />

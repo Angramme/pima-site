@@ -43,11 +43,9 @@ export const parse_ast = (str: string): AST | null => {
             i++;
         }
         I = i;
-        console.log(I, str[I - 1], str);
     }
 
-    /** @param {string} str @returns {[string, boolean]}*/
-    const redu = (str, rex = false) => {
+    const redu = (str: string, rex = false): any => {
         str = str.trim();
         const r = str[0] == '(' && str[str.length - 1] == ')';
         str = str.substring(

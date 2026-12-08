@@ -1,0 +1,33 @@
+---
+import { eq } from "drizzle-orm";
+import Base from "#layouts/Base.astro";
+import PageTitle from "#components/PageTitle.astro";
+import AnciensSearch from "#components/AnciensSearch.tsx";
+import db, { users } from "#lib/db";
+
+const admin = Astro.locals.user!.admin;
+
+const rows = await db
+    .select({
+        // never login or password
+        id: users.id, admin: users.admin, prenom: users.prenom, nom: users.nom, email: users.email, contact: users.contact,
+        grad_year: users.grad_year, nationalite: users.nationalite, admis: users.admis, choisi: users.choisi,
+        description: users.description, createdAt: users.createdAt, travails: users.travails,
+        moyenneL2: users.moyenneL2, moyenneL3: users.moyenneL3,
+        // only shown to admins, removed below otherwise
+        updatedAt: users.updatedAt, sleeping: users.sleeping,
+    })
+    .from(users)
+    // hidden (sleeping) accounts are only listed for admins
+    .where(admin ? undefined : eq(users.sleeping, false));
+
+const anciens = rows.map(({ updatedAt, sleeping, ...user }) => ({ ...user, ...(admin ? { updatedAt, sleeping } : {}) }));
+---
+
+<Base>
+    <PageTitle title="Anciens" banner="/img/banners/2.jpg">
+        Les informations ont été fournies par les anciens eux-mêmes, avec leur consentement.
+    </PageTitle>
+
+    <AnciensSearch client:load users={anciens} />
+</Base>

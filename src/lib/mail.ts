@@ -1,5 +1,5 @@
-import { createTransport, getTestMessageUrl } from "nodemailer";
-import { SMTP_USER, SMTP_PWD } from '$env/static/private'
+import { createTransport } from "nodemailer";
+import { SMTP_USER, SMTP_PWD } from 'astro:env/server'
 import { capFirst } from "./utils";
 
 
@@ -21,7 +21,7 @@ const nodemailer = createTransport({
 export default nodemailer;
 
 // verify connection configuration
-nodemailer.verify(function (error: Error | null, success: boolean) {
+nodemailer.verify(function (error: Error | null) {
     if (error) console.log(error);
     else console.log("[info] SMTP server ready");
 });
@@ -32,9 +32,9 @@ nodemailer.verify(function (error: Error | null, success: boolean) {
  * @param {string} login 
  * @param {string} nom
  * @param {string} prenom 
- * @param {string} pwd in clear text
+ * @param {string} link one-time link to choose a password
  */
-export function sendCreationMail(email: string, login: string, nom: string, prenom: string, pwd: string) {
+export function sendCreationMail(email: string, login: string, nom: string, prenom: string, link: string) {
     // look here for more examples: https://github.com/nodemailer/nodemailer/blob/master/examples/full.js
 
     let message = {
@@ -46,12 +46,13 @@ export function sendCreationMail(email: string, login: string, nom: string, pren
 
         // plaintext body
         text: `Salut ${capFirst(prenom)}! 
-Voici tes identifiants pour pima.ozieblowski.dev: 
+Un compte a été créé pour toi sur pima.ozieblowski.dev.
 
-\tlogin: ${login} 
-\tmot-de-passe: ${pwd}
+\tlogin: ${login}
 
-Il est fortement recommandé de changer ce mot de passe immédiatement :)
+Choisis ton mot de passe ici (lien valable 7 jours, utilisable une seule fois) :
+${link}
+
 (Si tu souhaites supprimer ton compte, tu peux répondre "BANANE" a ce email.)
 
 Kind regards 🤙,
