@@ -17,6 +17,7 @@ const page_name = title ?? decodeURIComponent(Astro.url.pathname.split("/").filt
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <link rel="icon" href="/favicon.png" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         <title>Æ PIMA{page_name ? ` — ${page_name}` : ""}</title>
         <slot name="head" />
     </head>

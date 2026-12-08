@@ -12,7 +12,8 @@
 		"db:migrate": "drizzle-kit migrate",
 		"db:seed": "node scripts/seed.ts",
 		"db:import-mongo": "node scripts/import-mongo.ts",
-		"banners": "node scripts/print-banners.ts"
+		"banners": "node scripts/print-banners.ts",
+		"favicon": "node scripts/favicon.ts"
 	},
 	"devDependencies": {
 		"@astrojs/check": "^0.9.12",
