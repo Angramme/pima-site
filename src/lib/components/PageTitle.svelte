@@ -5,7 +5,7 @@
 </script>
 
 {#if banner}
-    <header class="swiss-grid pt-12 pb-24 md:h-[min(60vh,560px)] md:box-content md:pt-0">
+    <header class="swiss-grid pt-12 pb-24 md:h-[min(45vh,400px)] md:box-content md:pt-0">
         <div class="col-span-4 flex flex-col justify-end md:col-start-4 md:col-span-4 md:row-start-1 md:pb-1">
             <h1 class="display">{title}</h1>
             {#if children}
