@@ -3,9 +3,9 @@
 @import "tw-animate-css";
 
 /*
- * Swiss design: Helvetica, one weight, black on white, two text sizes,
- * a 12 column grid (4 on mobile) and plenty of space. No dividers, no bold.
- * Red is only for errors.
+ * Swiss design: Helvetica, one weight, black on white (white on black in
+ * dark mode), two text sizes, a 12 column grid (4 on mobile) and plenty of
+ * space. No dividers, no bold. Red is only for errors.
  */
 
 :root {
@@ -38,6 +38,22 @@
   --font-color: var(--foreground);
   --accent-color: var(--swiss-red);
   --behind-color: var(--hairline);
+
+  color-scheme: light dark;
+}
+
+/* follows the system setting: the same design, inverted */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0b0b0b;
+    --foreground: #ededed;
+    --muted: #1a1a1a;
+    --muted-foreground: #8c8c8c;
+    --rule: #ededed;
+    --hairline: #2a2a2a;
+    --swiss-red: #ff453a;
+    --input: #4a4a4a;
+  }
 }
 
 @theme inline {
