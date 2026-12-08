@@ -11,7 +11,7 @@ const SRC = "static/img/banners";
 const OUT = `${SRC}/print`;
 export const WIDTHS = [640, 960, 1280]; // 1280 covers a retina desktop and a 3x phone
 
-const DOTS_PER_WIDTH = 213;        // dot rows across the image: a ~3px screen when shown ~640px wide
+const DOTS_PER_WIDTH = 320;        // dot rows across the image: a ~2px screen when shown ~640px wide
 const ANGLE = Math.PI / 4;
 const CONTRAST = 1.15;
 const COVERAGE = 0.55;             // share of the image under a stencil
