@@ -5,7 +5,7 @@
 /*
  * Swiss design: Helvetica, one weight, black on white (white on black in
  * dark mode), two text sizes, a 12 column grid (4 on mobile) and plenty of
- * space. No dividers, no bold. Red is only for errors.
+ * space. No dividers, no bold except the banner titles. Red is only for errors.
  */
 
 :root {
@@ -104,6 +104,10 @@
   th {
     font-weight: 400 !important;
   }
+  /* the one exception: banner titles are bold */
+  .banner-title {
+    font-weight: 700 !important;
+  }
   hr {
     border: 0;
   }
@@ -184,15 +188,26 @@
 }
 
 /*
- * Banner height from the grid: two squares of 2 columns + a gutter, stacked with a gutter,
- * so the background blocks cut into banners are exact squares. Mirrors .wrap and .swiss-grid
- * at md (padding 2rem) and lg (3rem); 100vw includes the scrollbar, off by about a pixel.
+ * Page banner: 12 columns wide, as tall as 4 columns (a 3:1 strip at full width),
+ * 3:2 on mobile where the grid has 4 columns. Mirrors .wrap and .swiss-grid.
  */
 @utility banner-height {
-  --pad: 2rem;
-  --col: calc((min(100vw, 1440px) - 2 * var(--pad) - 11 * 1.5rem) / 12);
-  height: calc(2 * (2 * var(--col) + 1.5rem) + 1.5rem);
+  aspect-ratio: 3 / 2;
+  @media (min-width: 48rem) {
+    aspect-ratio: auto;
+    --pad: 2rem;
+    --col: calc((min(100vw, 1440px) - 2 * var(--pad) - 11 * 1.5rem) / 12);
+    height: calc(4 * var(--col) + 3 * 1.5rem);
+  }
   @media (min-width: 64rem) {
     --pad: 3rem;
   }
+}
+
+/* banner title: very large and bold, its baseline pushed below the photo so the edge cuts it */
+@utility banner-title {
+  font-size: clamp(3.25rem, 10.5vw, 9.5rem);
+  line-height: 0.88;
+  letter-spacing: -0.04em;
+  margin-bottom: -0.16em;
 }
