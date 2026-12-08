@@ -3,7 +3,9 @@ import db from "#lib/db";
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { PASSWORD_HASH_SALT } from '$app/env/private'
 
-const SESSION_ID_COOKIE = "sessionID";
+// Not "sessionID", the name the pre-2026 code used for ObjectId sessions: with distinct names,
+// neither version ever reads the other's cookie, so a rollback cannot crash on a new token.
+const SESSION_ID_COOKIE = "session";
 const SESSION_MAX_AGE = 3*60*60; // seconds
 
 export const MIN_PASSWORD_LENGTH = 12;
@@ -89,9 +91,11 @@ export async function check_password(login: string, pwd: string){
     }
     const { ok, rehash } = await verify_password(login, pwd, user.password);
     if(!ok) return null;
-    // Vercel preview deployments share the production database: upgrading a hash there
-    // would lock that user out of the production site while it still runs older code.
-    if(rehash && process.env.VERCEL_ENV != "preview"){
+    // Upgrading a hash locks that user out of any older code that reads the same database:
+    //  - Vercel preview deployments share the production database, so never there;
+    //  - in production only once UPGRADE_PASSWORD_HASHES is "true", after the release has
+    //    proven itself and a rollback is no longer likely.
+    if(rehash && process.env.VERCEL_ENV != "preview" && process.env.UPGRADE_PASSWORD_HASHES == "true"){
         await db.orm.User.where({ id: user.id }).update({ password: await hash_password(pwd) });
     }
 
