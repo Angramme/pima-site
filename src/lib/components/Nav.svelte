@@ -39,14 +39,16 @@
         </ul>
         <div class="col-span-4 mt-3 flex gap-x-6 text-sm md:col-span-3 md:mt-0 md:justify-end">
             {#if $user}
+                <span>{$user.prenom}</span>
                 <a
                     data-sveltekit-preload-data="false"
                     data-sveltekit-preload-code="false"
                     href="/restricted/user"
-                    class="no-underline {is_current('/restricted/user') ? '' : ''}"
-                >{$user.prenom}</a>
+                    aria-current={is_current('/restricted/user') ? "page" : undefined}
+                    class="no-underline {is_current('/restricted/user') ? '' : 'text-muted-foreground hover:text-foreground'}"
+                >Mes informations</a>
                 <form method="POST" action="/?/disconnect">
-                    <button type="submit" class="cursor-pointer text-muted-foreground">Déconnexion</button>
+                    <button type="submit" class="cursor-pointer text-muted-foreground hover:text-foreground">Déconnexion</button>
                 </form>
             {:else}
                 <a
