@@ -139,8 +139,8 @@ export default function Onboarding({ steps: all_steps, answered: initially_answe
                 <h1 class="display">{step?.question ?? "Rendre votre profil visible ?"}</h1>
                 {step ? step.hint && <p class="mt-4 max-w-[52ch] text-muted-foreground">{step.hint}</p> : (
                     <p class="mt-4 max-w-[52ch] text-muted-foreground">
-                        Les membres verront votre nom, votre promotion et votre parcours. Vos conseils, si vous en écrivez,
-                        peuvent aussi être rendus publics, plus tard, depuis votre profil.
+                        Votre nom, votre promotion et votre parcours ne seront visibles que par les membres connectés.
+                        Plus tard, vous pourrez aussi montrer vos conseils aux visiteurs non connectés, depuis votre profil.
                     </p>
                 )}
 
