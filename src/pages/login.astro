@@ -18,11 +18,17 @@ function safe_redirect(target: string | null, url: URL){
 
 const result = Astro.getActionResult(actions.login);
 const redirect_to = safe_redirect(Astro.url.searchParams.get("redirect"), Astro.url);
+// without a recovery email, the account is asked for one first
+if(result?.data?.needs_recovery_email)
+    return Astro.redirect(`/restricted/email-secours?redirect=${encodeURIComponent(redirect_to ?? "/")}`, 303);
 if(Astro.locals.user || (result && !result.error))
     return Astro.redirect(redirect_to ?? "/", 303);
 
 const login = Astro.request.method == "POST" ? (await Astro.request.formData().catch(() => null))?.get("login")?.toString() ?? "" : "";
-const admins = await db.select({ nom: users.nom, prenom: users.prenom, email: users.email }).from(users).where(eq(users.admin, true));
+const admins = (await db.select({ nom: users.nom, prenom: users.prenom, sorbonne_email: users.sorbonne_email, recovery_email: users.recovery_email })
+    .from(users).where(eq(users.admin, true)))
+    // their personal address first: the Sorbonne one stops working after graduation
+    .map(({ sorbonne_email, recovery_email, ...admin }) => ({ ...admin, email: recovery_email ?? sorbonne_email }));
 const dev = import.meta.env.DEV;
 ---
 
@@ -34,7 +40,7 @@ const dev = import.meta.env.DEV;
             {result?.error && <p class="text-swiss-red">{result.error.message}</p>}
 
             <div>
-                <label for="user" class="field-label">Login</label>
+                <label for="user" class="field-label">Login ou email</label>
                 <input id="user" type="text" name="login" required autocomplete="username" class="field" value={login} />
             </div>
             <div>
@@ -44,9 +50,7 @@ const dev = import.meta.env.DEV;
 
             <div class="flex flex-wrap items-center gap-6 pt-2">
                 <button type="submit" class="btn btn-primary">Se connecter</button>
-                <p class="text-sm text-muted-foreground">
-                    Mot de passe oublié ? Demandez un nouveau lien à un administrateur.
-                </p>
+                <a href="/reset" class="text-sm text-muted-foreground">Mot de passe oublié ?</a>
             </div>
             <p class="text-sm text-muted-foreground">
                 En vous connectant, vous acceptez la <a href="/reglementation">réglementation</a>.

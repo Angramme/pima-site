@@ -20,7 +20,7 @@ const mass_created = Astro.getActionResult(actions.massCreateAccounts);
 
 const [profile] = await db
     .select({
-        prenom: users.prenom, nom: users.nom, email: users.email, grad_year: users.grad_year, choisi: users.choisi,
+        prenom: users.prenom, nom: users.nom, sorbonne_email: users.sorbonne_email, recovery_email: users.recovery_email, grad_year: users.grad_year, choisi: users.choisi,
         moyenneL2: users.moyenneL2, moyenneL3: users.moyenneL3, public_description: users.public_description,
         description: users.description, admis: users.admis, contact: users.contact, nationalite: users.nationalite,
         travails: users.travails,

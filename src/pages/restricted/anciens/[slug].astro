@@ -17,7 +17,7 @@ const result = Astro.getActionResult(actions.setAdmin) ?? deleted;
 const [profile] = is_id(Astro.params.slug) ? await db
     .select({
         // never the password; admin, login and updatedAt only for admins (below)
-        id: users.id, prenom: users.prenom, nom: users.nom, email: users.email, contact: users.contact,
+        id: users.id, prenom: users.prenom, nom: users.nom, sorbonne_email: users.sorbonne_email, recovery_email: users.recovery_email, contact: users.contact,
         grad_year: users.grad_year, nationalite: users.nationalite, moyenneL2: users.moyenneL2, moyenneL3: users.moyenneL3,
         admis: users.admis, choisi: users.choisi, travails: users.travails, description: users.description,
         createdAt: users.createdAt, admin: users.admin, login: users.login, updatedAt: users.updatedAt,
@@ -70,10 +70,12 @@ const rows: [string, string | string[] | null][] = profile ? [
                         </dd>
                     </div>
                 )}
-                {profile.email && (
+                {(profile.recovery_email || profile.sorbonne_email) && (
                     <div class="swiss-grid py-4">
                         <dt class="col-span-4 mb-1 text-muted-foreground md:col-span-3 md:mb-0">Email</dt>
-                        <dd class="col-span-4 md:col-span-9"><a href={`mailto:${profile.email}`}>{profile.email}</a></dd>
+                        <dd class="col-span-4 md:col-span-9"><ul>
+                            {[profile.recovery_email, profile.sorbonne_email].filter(Boolean).map(email => <li><a href={`mailto:${email}`}>{email}</a></li>)}
+                        </ul></dd>
                     </div>
                 )}
                 {profile.contact.length > 0 && (

@@ -79,7 +79,9 @@ N'hésitez pas à me contacter via la page des anciens si vous visez ${choisi}, 
 export async function seed_mock_data(db: PgDatabase<any, typeof schema>) {
   for (const { password, ...a } of ACCOUNTS) {
     await db.insert(users).values({
-      ...a, password: await hash_password(password), email: `${a.login}@example.com`, sleeping: a.sleeping ?? false,
+      ...a, password: await hash_password(password), sleeping: a.sleeping ?? false,
+      // etudiant has only its Sorbonne address: logging in asks for a recovery one
+      sorbonne_email: `${a.login}@etu.sorbonne-universite.fr`, recovery_email: a.sleeping ? null : `${a.login}@example.com`,
       ...(a.sleeping ? {} : { description: DESCRIPTION(a.prenom, a.choisi), public_description: true }),
     })
   }
@@ -87,7 +89,7 @@ export async function seed_mock_data(db: PgDatabase<any, typeof schema>) {
     const login = `${nom}-${prenom}`.toLowerCase()
     await db.insert(users).values({
       login, prenom, nom, grad_year, nationalite, admis, choisi, travails, moyenneL2, moyenneL3,
-      email: `${login}@example.com`, contact: [`linkedin.com/in/${login}`], sleeping: false,
+      sorbonne_email: `${login}@etu.sorbonne-universite.fr`, recovery_email: `${login}@example.com`, contact: [`linkedin.com/in/${login}`], sleeping: false,
       description: (LONG_WRITERS.has(i) ? LONG_DESCRIPTION : DESCRIPTION)(prenom, choisi), public_description: i % 3 != 0,
     })
   }

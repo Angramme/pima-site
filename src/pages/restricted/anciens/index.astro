@@ -10,7 +10,7 @@ const admin = Astro.locals.user!.admin;
 const rows = await db
     .select({
         // never login or password
-        id: users.id, admin: users.admin, prenom: users.prenom, nom: users.nom, email: users.email, contact: users.contact,
+        id: users.id, admin: users.admin, prenom: users.prenom, nom: users.nom, sorbonne_email: users.sorbonne_email, recovery_email: users.recovery_email, contact: users.contact,
         grad_year: users.grad_year, nationalite: users.nationalite, admis: users.admis, choisi: users.choisi,
         description: users.description, createdAt: users.createdAt, travails: users.travails,
         moyenneL2: users.moyenneL2, moyenneL3: users.moyenneL3,

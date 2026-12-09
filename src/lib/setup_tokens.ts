@@ -3,13 +3,14 @@ import db, { sessions, setup_tokens, users } from "#lib/db";
 import { hash_password, hash_token, new_token } from "#lib/passwords";
 
 const SETUP_TOKEN_TTL_MS = 7*24*60*60*1000;
+export const RESET_TOKEN_TTL_MS = 60*60*1000;
 
 /**
  * Creates a one-time link token letting the user choose their password, replacing any previous one
  */
-export async function create_setup_token(user_id: string){
+export async function create_setup_token(user_id: string, ttl_ms = SETUP_TOKEN_TTL_MS){
     const token = new_token();
-    const row = { token_hash: hash_token(token), expiresAt: new Date(Date.now() + SETUP_TOKEN_TTL_MS) };
+    const row = { token_hash: hash_token(token), expiresAt: new Date(Date.now() + ttl_ms) };
     await db.insert(setup_tokens).values({ user_id, ...row })
         .onConflictDoUpdate({ target: setup_tokens.user_id, set: row });
     return token;

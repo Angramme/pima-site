@@ -1,0 +1,42 @@
+---
+import { actions } from "astro:actions";
+import Base from "#layouts/Base.astro";
+import PageTitle from "#components/PageTitle.astro";
+
+const result = Astro.getActionResult(actions.requestPasswordReset);
+const identifier = Astro.request.method == "POST" ? (await Astro.request.formData().catch(() => null))?.get("identifier")?.toString() ?? "" : "";
+---
+
+<Base title="Mot de passe oublié">
+    <PageTitle title="Mot de passe oublié" />
+
+    <section class="swiss-grid pb-16">
+        <div class="col-span-4 space-y-8 md:col-start-4 md:col-span-4">
+            {result && !result.error ? (
+                <>
+                    <!-- the same answer whether or not an account matches -->
+                    <p class="text-lg">
+                        Si un compte correspond, un lien pour choisir un nouveau mot de passe vient d'être envoyé
+                        à ses adresses email. Il est valable une heure.
+                    </p>
+                    <p class="text-muted-foreground">
+                        Rien reçu ? Vérifiez les spams, ou contactez un administrateur (listés sur la page{" "}
+                        <a href="/login">connexion</a>).
+                    </p>
+                </>
+            ) : (
+                <form method="POST" action={actions.requestPasswordReset} class="space-y-8">
+                    {result?.error && <p class="text-swiss-red">{result.error.message}</p>}
+                    <p class="text-muted-foreground">
+                        Le lien est envoyé à l'email Sorbonne et à l'email de secours du compte.
+                    </p>
+                    <div>
+                        <label for="identifier" class="field-label">Login ou email</label>
+                        <input id="identifier" type="text" name="identifier" required autocomplete="username" class="field" value={identifier} />
+                    </div>
+                    <button type="submit" class="btn btn-primary">Envoyer le lien</button>
+                </form>
+            )}
+        </div>
+    </section>
+</Base>

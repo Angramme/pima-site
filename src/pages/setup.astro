@@ -26,7 +26,7 @@ const login = result?.data ? null : token ? await setup_token_login(token) : nul
             ) : !login ? (
                 <>
                     <p class="text-lg">Ce lien n'est plus valable : il a expiré ou a déjà été utilisé.</p>
-                    <p class="text-muted-foreground">Demandez un nouveau lien à un administrateur.</p>
+                    <p class="text-muted-foreground">Demandez-en un nouveau avec <a href="/reset">Mot de passe oublié</a>.</p>
                 </>
             ) : (
                 <>
