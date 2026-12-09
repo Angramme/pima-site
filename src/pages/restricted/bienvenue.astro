@@ -1,6 +1,6 @@
 ---
-// The welcome slides (src/components/Onboarding.tsx). After logging in: all of them for a hidden
-// account, only the recovery email for a visible one without it; nothing to ask, straight on.
+// The welcome slides (src/components/Onboarding.tsx). After logging in: the unanswered questions
+// for a hidden account, only the recovery email for a visible one without it; nothing to ask, straight on.
 import { eq } from "drizzle-orm";
 import Base from "#layouts/Base.astro";
 import Onboarding, { type StepId } from "#components/Onboarding.tsx";
@@ -16,11 +16,19 @@ const [account] = await db.select({
     sleeping: users.sleeping, sorbonne_email: users.sorbonne_email, recovery_email: users.recovery_email,
 }).from(users).where(eq(users.id, me.id));
 
-const steps: StepId[] = [
-    ...(account.sleeping ? ["name", "grad_year", "choisi", "travail"] as const : []),
-    ...(account.recovery_email ? [] : ["recovery_email"] as const),
-    ...(account.sleeping ? ["publish"] as const : []),
-];
+// only the questions without an answer yet (an admin may have filled some in when creating the account)
+const answered: Record<StepId, boolean> = {
+    name: !!account.prenom && !!account.nom,
+    grad_year: has_grad_year(account.grad_year),
+    choisi: !!account.choisi,
+    travail: account.travails.length > 0,
+    recovery_email: !!account.recovery_email,
+    publish: !account.sleeping,
+};
+const steps = (account.sleeping
+    ? ["name", "grad_year", "choisi", "travail", "recovery_email", "publish"] as const
+    : ["recovery_email"] as const
+).filter(step => !answered[step]);
 if(steps.length == 0) return Astro.redirect(next, 303);
 
 const initial = {
