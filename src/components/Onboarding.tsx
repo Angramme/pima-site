@@ -21,8 +21,8 @@ const steps_text = (sorbonne_email: string | null): Record<Exclude<StepId, "publ
         fields: [{ key: "prenom", label: "Prénom", autocomplete: "given-name" }, { key: "nom", label: "Nom", autocomplete: "family-name" }],
     },
     grad_year: {
-        label: "Promotion", question: "En quelle année avez-vous fini la L3 ?",
-        hint: "L'année de votre diplôme de double majeure.",
+        label: "Promotion", question: "En quelle année finissez-vous la L3 ?",
+        hint: "L'année de votre diplôme de double majeure, passée ou à venir.",
         fields: [{ key: "grad_year", label: "Année", inputmode: "numeric", autocomplete: "off", placeholder: String(new Date().getFullYear()) }],
     },
     choisi: {
