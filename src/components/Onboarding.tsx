@@ -45,8 +45,14 @@ const steps_text = (sorbonne_email: string | null): Record<Exclude<StepId, "publ
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
+/** the L3 ends in June: from July, that year's promotion has graduated */
+function graduated(grad_year: string){
+    const year = Number(grad_year), now = new Date();
+    return year > 0 && (year < now.getFullYear() || (year == now.getFullYear() && now.getMonth() >= 6));
+}
+
 /** @param next where to go once done (or for "Plus tard") */
-export default function Onboarding({ steps, initial, sorbonne_email, next }: {
+export default function Onboarding({ steps: all_steps, initial, sorbonne_email, next }: {
     steps: StepId[], initial: Values, sorbonne_email: string | null, next: string,
 }){
     const [index, setIndex] = useState(0);
@@ -57,6 +63,8 @@ export default function Onboarding({ steps, initial, sorbonne_email, next }: {
     const [done, setDone] = useState(false);
     const form = useRef<HTMLFormElement>(null);
 
+    // "Et après la double majeure ?" only once they have graduated, by the year given on the slide before
+    const steps = all_steps.filter(s => s != "choisi" || graduated(values.grad_year));
     const id = steps[index];
     const texts = steps_text(sorbonne_email);
 
