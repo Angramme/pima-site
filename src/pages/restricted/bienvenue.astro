@@ -16,7 +16,8 @@ const [account] = await db.select({
     sleeping: users.sleeping, sorbonne_email: users.sorbonne_email, recovery_email: users.recovery_email,
 }).from(users).where(eq(users.id, me.id));
 
-// only the questions without an answer yet (an admin may have filled some in when creating the account)
+// questions with an answer already (an admin may have filled some in when creating the account) are
+// skipped, but "Retour" still reaches them
 const answered: Record<StepId, boolean> = {
     name: !!account.prenom && !!account.nom,
     grad_year: has_grad_year(account.grad_year),
@@ -25,11 +26,10 @@ const answered: Record<StepId, boolean> = {
     recovery_email: !!account.recovery_email,
     publish: !account.sleeping,
 };
-const steps = (account.sleeping
-    ? ["name", "grad_year", "choisi", "travail", "recovery_email", "publish"] as const
-    : ["recovery_email"] as const
-).filter(step => !answered[step]);
-if(steps.length == 0) return Astro.redirect(next, 303);
+const steps: StepId[] = account.sleeping
+    ? ["name", "grad_year", "choisi", "travail", "recovery_email", "publish"]
+    : ["recovery_email"];
+if(steps.every(step => answered[step])) return Astro.redirect(next, 303);
 
 const initial = {
     prenom: account.prenom, nom: account.nom ?? "", grad_year: has_grad_year(account.grad_year) ? String(account.grad_year) : "",
@@ -38,7 +38,7 @@ const initial = {
 ---
 
 <Base title="Bienvenue" notice={false}>
-    <Onboarding client:load steps={steps} initial={initial} sorbonne_email={account.sorbonne_email} next={next} />
+    <Onboarding client:load steps={steps} answered={steps.filter(step => answered[step])} initial={initial} sorbonne_email={account.sorbonne_email} next={next} />
     <noscript>
         <p class="py-12">Sans JavaScript, remplissez votre profil sur <a href="/restricted/user">votre page</a>.</p>
     </noscript>

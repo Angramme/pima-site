@@ -56,11 +56,18 @@ function graduated(grad_year: string){
     return year > 0 && (year < now.getFullYear() || (year == now.getFullYear() && now.getMonth() >= 6));
 }
 
-/** @param next where to go once done (or for "Plus tard") */
-export default function Onboarding({ steps: all_steps, initial, sorbonne_email, next }: {
-    steps: StepId[], initial: Values, sorbonne_email: string | null, next: string,
+/**
+ * @param steps every slide that applies to the account, in order
+ * @param answered the ones it already has an answer for: skipped going forward, still reachable with "Retour"
+ * @param next where to go once done (or for "Plus tard")
+ */
+export default function Onboarding({ steps: all_steps, answered: initially_answered, initial, sorbonne_email, next }: {
+    steps: StepId[], answered: StepId[], initial: Values, sorbonne_email: string | null, next: string,
 }){
-    const [index, setIndex] = useState(0);
+    const [answered, setAnswered] = useState(new Set(initially_answered));
+    const [current, setCurrent] = useState(() => all_steps
+        .filter(s => s != "choisi" || graduated(initial.grad_year))
+        .find(s => !answered.has(s)) ?? all_steps[0]);
     const [values, setValues] = useState(initial);
     const [error, setError] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
@@ -72,15 +79,18 @@ export default function Onboarding({ steps: all_steps, initial, sorbonne_email, 
     // until then, internships instead of a job
     const has_graduated = graduated(values.grad_year);
     const steps = all_steps.filter(s => s != "choisi" || has_graduated);
-    const id = steps[index];
+    const id = current;
+    const index = steps.indexOf(current);
     const texts = steps_text(sorbonne_email, has_graduated);
 
     // each slide starts with its first field focused
-    useEffect(() => { form.current?.querySelector<HTMLInputElement>("input")?.focus(); }, [index, done]);
+    useEffect(() => { form.current?.querySelector<HTMLInputElement>("input")?.focus(); }, [current, done]);
 
-    function advance(){
+    /** to the next slide without an answer: the ones answered before are only seen going back */
+    function advance(now_answered: Set<StepId>){
         setError(null);
-        if(index + 1 < steps.length) setIndex(index + 1);
+        const following = steps.slice(index + 1).find(s => !now_answered.has(s));
+        if(following) setCurrent(following);
         else if(steps.includes("publish")) setDone(true);
         else location.href = next;
     }
@@ -93,8 +103,10 @@ export default function Onboarding({ steps: all_steps, initial, sorbonne_email, 
             ? await actions.publishProfile({ agreed: true })
             : await actions.saveOnboardingStep(Object.fromEntries(texts[id].fields.map(f => [f.key, values[f.key]])));
         setBusy(false);
-        if(error) setError(error.message);
-        else advance();
+        if(error) return setError(error.message);
+        const now_answered = new Set(answered).add(id);
+        setAnswered(now_answered);
+        advance(now_answered);
     }
 
     if(done) return (
@@ -160,10 +172,10 @@ export default function Onboarding({ steps: all_steps, initial, sorbonne_email, 
                     <button type="submit" class="btn btn-primary" aria-busy={busy} disabled={id == "publish" && !agreed}>
                         {id == "publish" ? "Publier mon profil" : "Continuer"}
                     </button>
-                    {step?.optional && <button type="button" onClick={advance} class="cursor-pointer text-sm text-muted-foreground hover:text-foreground">{step.optional}</button>}
+                    {step?.optional && <button type="button" onClick={() => advance(answered)} class="cursor-pointer text-sm text-muted-foreground hover:text-foreground">{step.optional}</button>}
                     {id == "publish" && <a href={next} class="text-sm text-muted-foreground no-underline hover:text-foreground">Plus tard</a>}
                     {index > 0 && (
-                        <button type="button" onClick={() => { setError(null); setIndex(index - 1); }}
+                        <button type="button" onClick={() => { setError(null); setCurrent(steps[index - 1]); }}
                             class="cursor-pointer text-sm text-muted-foreground hover:text-foreground md:ml-auto">← Retour</button>
                     )}
                 </div>
