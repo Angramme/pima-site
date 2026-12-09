@@ -1,14 +1,23 @@
 ---
 import Base from "./Base.astro";
+
+/** @param title the page's name, in the left column */
+interface Props { title: string }
+const { title } = Astro.props;
+
+// one date for all the texts: they are reviewed together
+const LEGAL_UPDATED = "9 décembre 2026";
 ---
 
-<Base>
+<Base title={title}>
     <section class="swiss-grid pt-24 pb-12 md:pt-40">
-        <p class="label col-span-4 mb-6 md:col-span-3 md:mb-0 md:pt-2">
+        <div class="label col-span-4 mb-6 md:col-span-3 md:mb-0 md:pt-2">
             <a href="/reglementation" class="no-underline">Réglementation</a>
-        </p>
-        <div class="prose-swiss col-span-4 md:col-span-6">
-            <slot />
+        </div>
+        <div class="col-span-4 md:col-span-6">
+            <h1 class="display mb-12">{title}</h1>
+            <div class="prose-swiss"><slot /></div>
+            <p class="mt-16 text-sm text-muted-foreground">Dernière mise à jour : {LEGAL_UPDATED}.</p>
         </div>
     </section>
 </Base>

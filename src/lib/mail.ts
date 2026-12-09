@@ -53,7 +53,7 @@ Un compte a été créé pour toi sur pima.ozieblowski.dev.
 Choisis ton mot de passe ici (lien valable 7 jours, utilisable une seule fois) :
 ${link}
 
-(Si tu souhaites supprimer ton compte, tu peux répondre "BANANE" a ce email.)
+Tu pourras supprimer ton compte à tout moment depuis ton profil.
 
 Kind regards 🤙,
 La team alumni PIMA`,

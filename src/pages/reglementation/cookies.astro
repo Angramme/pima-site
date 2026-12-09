@@ -1,0 +1,36 @@
+---
+import Legal from "#layouts/Legal.astro";
+export const prerender = true;
+---
+
+<Legal title="Cookies">
+    <p>
+        Æ PIMA n'utilise que deux cookies, tous deux nécessaires au fonctionnement du site. Il n'y a ni cookie de
+        mesure d'audience, ni cookie publicitaire, ni cookie d'un autre site. Ces cookies ne demandent donc pas
+        votre consentement ; le bandeau sert seulement à vous en informer.
+    </p>
+
+    <h2>Les cookies du site</h2>
+    <ul>
+        <li>
+            <code>session</code> : vous garde connecté. Il contient un jeton aléatoire, inaccessible aux scripts de la
+            page, et expire au bout de 3 heures ou à la déconnexion.
+        </li>
+        <li>
+            <code>cookies_accepted</code> : retient que vous avez fermé le bandeau d'information, pour ne plus
+            l'afficher. Il expire au bout d'un an.
+        </li>
+    </ul>
+
+    <h2>Les refuser</h2>
+    <p>
+        Vous pouvez supprimer ou bloquer les cookies dans les réglages de votre navigateur. Sans le cookie{" "}
+        <code>session</code>, il n'est plus possible de se connecter.
+    </p>
+
+    <h2>Sites externes</h2>
+    <p>
+        Les liens vers d'autres sites, comme le Google Drive partagé ou GitHub, vous font quitter Æ PIMA : ces
+        sites appliquent leur propre politique de cookies.
+    </p>
+</Legal>

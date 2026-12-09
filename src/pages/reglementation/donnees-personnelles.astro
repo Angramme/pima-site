@@ -1,0 +1,140 @@
+---
+import Legal from "#layouts/Legal.astro";
+export const prerender = true;
+---
+
+<Legal title="Données personnelles">
+    <p>
+        Cette page explique quelles données Æ PIMA conserve, pourquoi, qui peut les voir et comment exercer vos
+        droits, conformément au Règlement général sur la protection des données (RGPD).
+    </p>
+
+    <h2>Responsable</h2>
+    <p>
+        Kacper Ozieblowski, éditeur du site, à titre personnel :{" "}
+        <a href="mailto:pima@ozieblowski.dev">pima@ozieblowski.dev</a>.
+    </p>
+
+    <h2>Les données</h2>
+    <h3>Votre compte</h3>
+    <ul>
+        <li>votre login, attribué à la création du compte ;</li>
+        <li>votre mot de passe, jamais stocké en clair : seule une empreinte irréversible (scrypt) est conservée ;</li>
+        <li>votre email Sorbonne et votre email personnel, qui servent d'identifiants et à recevoir les liens de mot de passe ;</li>
+        <li>vos droits (membre ou administrateur), la date de création et la date de dernière modification du compte.</li>
+    </ul>
+    <h3>Votre profil, tel que vous le remplissez</h3>
+    <ul>
+        <li>prénom, nom, année de diplôme, nationalités ;</li>
+        <li>moyennes de L2 et de L3, établissements où vous avez été admis, choix après la double majeure ;</li>
+        <li>emplois et stages, autres moyens de vous contacter ;</li>
+        <li>votre parcours et vos conseils, et si vous les montrez aux visiteurs non connectés.</li>
+    </ul>
+    <p>Seuls le prénom et l'année de diplôme sont obligatoires ; tout le reste est facultatif.</p>
+    <h3>Votre activité</h3>
+    <ul>
+        <li>vos votes sur les conseils des autres membres (qui a voté, pour quel conseil, dans quel sens).</li>
+    </ul>
+    <h3>Sécurité</h3>
+    <ul>
+        <li>votre session de connexion (un jeton conservé sous forme d'empreinte) ;</li>
+        <li>
+            les tentatives de connexion échouées et les demandes de nouveau mot de passe : le login ou l'email
+            saisi et l'adresse IP, pour limiter les essais répétés ;
+        </li>
+        <li>les liens pour choisir un mot de passe, conservés sous forme d'empreinte ;</li>
+        <li>les journaux techniques de l'hébergeur (adresse IP, pages demandées, erreurs).</li>
+    </ul>
+    <p>
+        Le site n'utilise ni publicité, ni mesure d'audience, ni pistage, et ne vend ni ne cède aucune donnée.
+    </p>
+
+    <h2>Qui voit quoi</h2>
+    <ul>
+        <li>
+            Les membres connectés voient les profils visibles : toutes les informations du profil,
+            y compris les emails et les moyennes.
+        </li>
+        <li>
+            Les visiteurs non connectés ne voient que les conseils que leurs auteurs ont choisi de
+            montrer, avec leur prénom (sans le nom), leur promotion et leur choix après la double majeure.
+        </li>
+        <li>
+            Les administrateurs voient en plus les comptes encore cachés, les logins et les dates
+            de modification, et peuvent créer ou supprimer des comptes.
+        </li>
+        <li>Personne ne voit votre mot de passe. Les votes ne sont affichés qu'en total, jamais un par un.</li>
+    </ul>
+    <p>
+        Un compte reste caché, visible des seuls administrateurs, tant que son titulaire n'a pas rendu son profil
+        visible.
+    </p>
+
+    <h2>Pourquoi, et sur quelle base</h2>
+    <ul>
+        <li>
+            Faire fonctionner le réseau (comptes, profils, conseils, votes) : l'exécution des conditions
+            d'utilisation, et votre consentement, donné en rendant votre profil visible, pour l'affichage aux membres.
+        </li>
+        <li>Montrer vos conseils aux visiteurs non connectés : votre consentement, que vous pouvez retirer depuis votre profil.</li>
+        <li>
+            Protéger les comptes (limitation des tentatives, journaux) : notre intérêt légitime à assurer la sécurité
+            du site.
+        </li>
+        <li>Envoyer les emails de création de compte et de nouveau mot de passe : l'exécution des conditions d'utilisation.</li>
+    </ul>
+
+    <h2>Prestataires</h2>
+    <p>Les données ne sont confiées qu'aux prestataires techniques nécessaires au site :</p>
+    <ul>
+        <li>Vercel (hébergement du site ; serveurs à Paris, société américaine) ;</li>
+        <li>Supabase (base de données, stockée à Paris) ;</li>
+        <li>Postmark (envoi des emails, États-Unis) : il reçoit l'adresse du destinataire et le contenu du message.</li>
+    </ul>
+    <p>
+        Lorsque des données peuvent être traitées hors de l'Union européenne, ces prestataires s'engagent, dans
+        leurs accords de traitement des données, à appliquer les clauses contractuelles types de la Commission
+        européenne. Leurs coordonnées figurent dans les <a href="/reglementation/mentions-legales">mentions légales</a>.
+    </p>
+    <p>
+        Jusqu'en décembre 2026, le site utilisait une base MongoDB Atlas (stockée à Paris). Une copie en est gardée
+        le temps de vérifier le nouveau site, puis sera supprimée.
+    </p>
+
+    <h2>Durées de conservation</h2>
+    <ul>
+        <li>Compte, profil, conseils et votes : jusqu'à la suppression du compte, par vous ou par un administrateur.</li>
+        <li>Session de connexion : 3 heures.</li>
+        <li>Tentatives de connexion et demandes de mot de passe : 15 minutes, puis effacement quotidien.</li>
+        <li>Liens de mot de passe : 7 jours pour un nouveau compte, 1 heure pour un oubli, ou jusqu'à leur utilisation.</li>
+        <li>Emails envoyés : conservés par Postmark 45 jours.</li>
+    </ul>
+    <p>
+        Supprimer votre compte depuis votre profil efface immédiatement votre profil, vos conseils, vos votes et
+        vos sessions. Des copies peuvent subsister brièvement dans les sauvegardes des prestataires, jusqu'à leur
+        renouvellement.
+    </p>
+
+    <h2>Vos droits</h2>
+    <p>Vous pouvez à tout moment :</p>
+    <ul>
+        <li>consulter et corriger vos informations depuis votre profil ;</li>
+        <li>cesser de montrer vos conseils aux visiteurs non connectés ;</li>
+        <li>supprimer votre compte depuis votre profil ;</li>
+        <li>
+            demander une copie de vos données, leur limitation ou vous opposer à un traitement, en écrivant à{" "}
+            <a href="mailto:pima@ozieblowski.dev">pima@ozieblowski.dev</a> : nous répondons sous un mois.
+        </li>
+    </ul>
+    <p>
+        Si vous estimez que vos droits ne sont pas respectés, vous pouvez saisir la CNIL{" "}
+        (<a href="https://www.cnil.fr" target="_blank" rel="noopener">cnil.fr</a>).
+    </p>
+
+    <h2>Sécurité</h2>
+    <p>
+        Le site n'est accessible qu'en HTTPS. Les mots de passe, sessions et liens de mot de passe ne sont stockés
+        que sous forme d'empreintes, les tentatives de connexion sont limitées, et la base de données n'est
+        accessible qu'au site lui-même.
+    </p>
+</Legal>
