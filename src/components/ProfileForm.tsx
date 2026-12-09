@@ -6,6 +6,7 @@ import { Check, Plus, X } from "lucide-preact";
 import type { ComponentChildren } from "preact";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import { render_markdown } from "#lib/markdown";
+import { has_grad_year } from "#lib/validation";
 
 export type Profile = {
     prenom: string, nom: string | null, email: string | null, grad_year: number, choisi: string,
@@ -52,7 +53,8 @@ type Status = "idle" | "saving" | "saved" | "error" | "no_consent";
  * and the page reloads to drop the notice. A visible account has agreed before, so the box starts ticked.
  */
 export default function ProfileForm({ profile, action, hidden }: { profile: Profile, action: string, hidden: boolean }){
-    const [user, setUser] = useState(profile);
+    // a missing year (0 on some older accounts) starts as an empty field
+    const [user, setUser] = useState({ ...profile, grad_year: has_grad_year(profile.grad_year) ? profile.grad_year : 0 });
     const [agreed, setAgreed] = useState(!hidden);
     const [status, setStatus] = useState<Status>("idle");
     const [error, setError] = useState<string | null>(null);
@@ -169,7 +171,7 @@ export default function ProfileForm({ profile, action, hidden }: { profile: Prof
                     <Field id="nom" label="Nom" value={user.nom} onInput={v => set("nom", v)} />
                 </div>
                 <Field id="email" label="Email" type="email" value={user.email} onInput={v => set("email", v)} />
-                <Field id="grad_year" label="Année de diplôme" type="number" min="1990" max="2100" value={user.grad_year} onInput={v => set("grad_year", Number(v))} />
+                <Field id="grad_year" label="Année de diplôme" type="number" min="1990" max="2100" value={user.grad_year || ""} onInput={v => set("grad_year", Number(v))} />
                 <Field id="choisi" label="Choix/Statut actuel" value={user.choisi} onInput={v => set("choisi", v)}
                     placeholder="ex: Programme de Master, Poste de travail, etc." />
             </Card>

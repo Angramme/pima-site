@@ -40,6 +40,8 @@ const mongo_users = await source.collection<MongoUser>("User").find().toArray();
 const mongo_tokens = await source.collection<MongoSetupToken>("SetupToken").find({ expiresAt: { $gt: new Date() } }).toArray();
 await mongo.close();
 
+const unset_placeholder = (value: string | undefined, placeholder: string) => value == placeholder ? "" : value ?? "";
+
 const ids = new Set(mongo_users.map(u => u._id.toHexString()));
 const problems: string[] = [];
 
@@ -55,7 +57,9 @@ const user_rows = mongo_users.map((u) => {
         prenom: u.prenom ?? "", nom: u.nom ?? null, email: u.email ?? null, contact: u.contact ?? [],
         grad_year: u.grad_year ?? 0, nationalite: u.nationalite ?? [],
         moyenneL2: u.moyenneL2 ?? null, moyenneL3: u.moyenneL3 ?? null,
-        admis: u.admis ?? [], choisi: u.choisi ?? "? 😴", travails: u.travails ?? [], description: u.description ?? "TODO 😴",
+        // the old site's placeholders ("? 😴", "TODO 😴") become empty, shown as "—"
+        admis: u.admis ?? [], choisi: unset_placeholder(u.choisi, "? 😴"), travails: u.travails ?? [],
+        description: unset_placeholder(u.description, "TODO 😴"),
         createdAt: u.createdAt ?? now, updatedAt: u.updatedAt ?? u.createdAt ?? now,
     };
 });

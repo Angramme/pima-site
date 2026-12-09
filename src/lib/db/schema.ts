@@ -33,9 +33,9 @@ export const users = pgTable("users", {
     moyenneL2: doublePrecision("moyenne_l2"),
     moyenneL3: doublePrecision("moyenne_l3"),
     admis: text_list(),            // schools that admitted them
-    choisi: text().notNull().default("? 😴"), // the school they chose
+    choisi: text().notNull().default(""), // the school they chose
     travails: text_list(),         // companies and labs
-    description: text().notNull().default("TODO 😴"), // Markdown: their path and advice
+    description: text().notNull().default(""), // Markdown: their path and advice
 
     createdAt: timestamptz().notNull().defaultNow(),
     updatedAt: timestamptz().notNull().defaultNow().$onUpdate(() => new Date()),
