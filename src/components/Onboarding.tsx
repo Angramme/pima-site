@@ -15,7 +15,8 @@ type Step = {
     fields: { key: keyof Values, label: string, inputmode?: "numeric" | "email", autocomplete?: "given-name" | "family-name" | "email" | "off", placeholder?: string }[],
 };
 
-const steps_text = (sorbonne_email: string | null): Record<Exclude<StepId, "publish">, Step> => ({
+/** @param graduated a student still in the L3 is asked about internships rather than a job */
+const steps_text = (sorbonne_email: string | null, graduated: boolean): Record<Exclude<StepId, "publish">, Step> => ({
     name: {
         label: "Nom", question: "Comment vous appelez-vous ?",
         fields: [{ key: "prenom", label: "Prénom", autocomplete: "given-name" }, { key: "nom", label: "Nom", autocomplete: "family-name" }],
@@ -30,9 +31,13 @@ const steps_text = (sorbonne_email: string | null): Record<Exclude<StepId, "publ
         hint: "L'école, le master ou le poste que vous avez choisi.",
         fields: [{ key: "choisi", label: "Votre choix", autocomplete: "off", placeholder: "ENS Ulm, Master MVA, …" }],
     },
-    travail: {
+    travail: graduated ? {
         label: "Travail", question: "Où travaillez-vous aujourd'hui ?", optional: "Passer",
         hint: "Entreprises ou laboratoires, séparés par des virgules. Laissez vide si vous êtes encore en études.",
+        fields: [{ key: "travail", label: "Entreprises, laboratoires", autocomplete: "off" }],
+    } : {
+        label: "Stages", question: "Avez-vous fait des stages ?", optional: "Passer",
+        hint: "Entreprises ou laboratoires, séparés par des virgules.",
         fields: [{ key: "travail", label: "Entreprises, laboratoires", autocomplete: "off" }],
     },
     recovery_email: {
@@ -63,10 +68,12 @@ export default function Onboarding({ steps: all_steps, initial, sorbonne_email, 
     const [done, setDone] = useState(false);
     const form = useRef<HTMLFormElement>(null);
 
-    // "Et après la double majeure ?" only once they have graduated, by the year given on the slide before
-    const steps = all_steps.filter(s => s != "choisi" || graduated(values.grad_year));
+    // "Et après la double majeure ?" only once they have graduated, by the year given on the slide before;
+    // until then, internships instead of a job
+    const has_graduated = graduated(values.grad_year);
+    const steps = all_steps.filter(s => s != "choisi" || has_graduated);
     const id = steps[index];
-    const texts = steps_text(sorbonne_email);
+    const texts = steps_text(sorbonne_email, has_graduated);
 
     // each slide starts with its first field focused
     useEffect(() => { form.current?.querySelector<HTMLInputElement>("input")?.focus(); }, [index, done]);
