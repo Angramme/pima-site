@@ -24,8 +24,6 @@ const env = {
     ...process.env,
     DATABASE_URL: `postgres://postgres@127.0.0.1:${PORT}/postgres`,
     PASSWORD_HASH_SALT: process.env.PASSWORD_HASH_SALT ?? "dev",
-    SMTP_USER: process.env.SMTP_USER ?? "dev",
-    SMTP_PWD: process.env.SMTP_PWD ?? "dev",
 };
 
 // --ignore-lock keeps astro in the foreground even when it detects a coding agent

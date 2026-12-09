@@ -21,8 +21,8 @@ export default defineConfig({
 			DATABASE_URL: envField.string({ context: 'server', access: 'secret' }),
 			// only needed to verify passwords hashed before 2026
 			PASSWORD_HASH_SALT: envField.string({ context: 'server', access: 'secret', default: '' }),
-			SMTP_USER: envField.string({ context: 'server', access: 'secret', default: '' }),
-			SMTP_PWD: envField.string({ context: 'server', access: 'secret', default: '' }),
+			// Resend, for the account and password emails (src/lib/mail.ts); without it in development they are printed
+			RESEND_API_KEY: envField.string({ context: 'server', access: 'secret', default: '' }),
 			// set on Vercel: its cron jobs send it, and /cron/daily refuses calls without it
 			CRON_SECRET: envField.string({ context: 'server', access: 'secret', default: '' }),
 		},

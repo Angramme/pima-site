@@ -1,30 +1,31 @@
 import { createTransport } from "nodemailer";
-import { SMTP_USER, SMTP_PWD } from 'astro:env/server'
+import { RESEND_API_KEY } from 'astro:env/server'
 import { capFirst } from "./utils";
 
+// Emails go out through Resend's SMTP service: https://resend.com/docs/send-with-smtp
+// They are sent from pima.ozieblowski.dev, the domain verified in Resend (its DNS records are listed
+// there), which keeps the site's mail apart from the iCloud mailbox on ozieblowski.dev; replies go to it.
+// Without an API key, in local development, they are printed to the terminal instead of sent.
+const print_instead = import.meta.env.DEV && !RESEND_API_KEY;
 
-const nodemailer = createTransport({
-        host: "smtp.postmarkapp.com",
-        port: 587, // 25, 2525, or 587 
-        secure: false, // upgrade later with STARTTLS
-        // possible auth methods: Plain text, CRAM-MD5, or TLS
-        auth: {
-            user: SMTP_USER,
-            pass: SMTP_PWD,
+const nodemailer = createTransport(
+    print_instead
+        ? { streamTransport: true, buffer: true }
+        : {
+            host: "smtp.resend.com",
+            port: 465,
+            secure: true,
+            auth: { user: "resend", pass: RESEND_API_KEY },
         },
-    },
-    { // default message fields
+    { from: 'PIMA alumni <noreply@pima.ozieblowski.dev>', replyTo: 'pima@ozieblowski.dev' },
+);
 
-        // sender info
-        from: 'PIMA alumni <pima@ozieblowski.dev>',
-    });
-export default nodemailer;
-
-// verify connection configuration
-nodemailer.verify(function (error: Error | null) {
-    if (error) console.log(error);
-    else console.log("[info] SMTP server ready");
-});
+/** sends the message (or prints it, see above) */
+async function send(message: Parameters<typeof nodemailer.sendMail>[0]){
+    const info = await nodemailer.sendMail(message);
+    if(print_instead) console.log(`[mail, not sent] to ${message.to}: ${message.subject}\n${message.text}`);
+    return info;
+}
 
 /**
  * 
@@ -64,7 +65,7 @@ La team alumni PIMA`,
         }
     };
 
-    return nodemailer.sendMail(message);
+    return send(message);
 }
 
 /**
@@ -72,7 +73,7 @@ La team alumni PIMA`,
  * @param link one-time link to choose a new password
  */
 export function sendResetMail(emails: string[], login: string, prenom: string, link: string) {
-    return nodemailer.sendMail({
+    return send({
         to: emails,
         subject: 'Nouveau mot de passe sur pima.ozieblowski.dev',
         text: `Salut ${capFirst(prenom)} !
