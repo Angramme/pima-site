@@ -15,6 +15,15 @@ export default defineConfig({
 	// no Markdown pages; and Shiki's inline styles would not pass the CSP
 	markdown: { syntaxHighlight: false },
 	devToolbar: { enabled: false },
+	// the réglementation pages before December 2026 (generated texts, in English)
+	redirects: {
+		'/reglementation/terms_of_use': '/reglementation/conditions-utilisation',
+		'/reglementation/acceptable_use_policy': '/reglementation/conditions-utilisation',
+		'/reglementation/disclaimer': '/reglementation/conditions-utilisation',
+		'/reglementation/privacy_policy': '/reglementation/donnees-personnelles',
+		'/reglementation/cookie_policy': '/reglementation/cookies',
+		'/reglementation/banana_policy': '/reglementation',
+	},
 	env: {
 		schema: {
 			// Supabase: the transaction pooler URL (port 6543), see README
