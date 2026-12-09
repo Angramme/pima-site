@@ -3,7 +3,8 @@ import { RESEND_API_KEY } from 'astro:env/server'
 import { capFirst } from "./utils";
 
 // Emails go out through Resend's SMTP service: https://resend.com/docs/send-with-smtp
-// The sender's domain, ozieblowski.dev, is verified in Resend (DNS records listed there).
+// They are sent from pima.ozieblowski.dev, the domain verified in Resend (its DNS records are listed
+// there), which keeps the site's mail apart from the iCloud mailbox on ozieblowski.dev; replies go to it.
 // Without an API key, in local development, they are printed to the terminal instead of sent.
 const print_instead = import.meta.env.DEV && !RESEND_API_KEY;
 
@@ -16,7 +17,7 @@ const nodemailer = createTransport(
             secure: true,
             auth: { user: "resend", pass: RESEND_API_KEY },
         },
-    { from: 'PIMA alumni <pima@ozieblowski.dev>' },
+    { from: 'PIMA alumni <noreply@pima.ozieblowski.dev>', replyTo: 'pima@ozieblowski.dev' },
 );
 
 /** sends the message (or prints it, see above) */
