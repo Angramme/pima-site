@@ -68,7 +68,7 @@ La team alumni PIMA`,
 }
 
 /**
- * @param emails the account's addresses (Sorbonne and recovery): the link goes to all of them
+ * @param emails where the link goes: the address the user typed in, or all of the account's
  * @param link one-time link to choose a new password
  */
 export function sendResetMail(emails: string[], login: string, prenom: string, link: string) {

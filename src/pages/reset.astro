@@ -17,7 +17,8 @@ const identifier = Astro.request.method == "POST" ? (await Astro.request.formDat
                     <!-- the same answer whether or not an account matches -->
                     <p class="text-lg">
                         Si un compte correspond, un lien pour choisir un nouveau mot de passe vient d'être envoyé
-                        à ses adresses email. Il est valable une heure.
+                        {identifier.includes("@") ? <> à <span class="text-muted-foreground">{identifier.trim()}</span></> : " à ses adresses email"}.
+                        Il est valable une heure.
                     </p>
                     <p class="text-muted-foreground">
                         Rien reçu ? Vérifiez les spams, ou contactez un administrateur (listés sur la page{" "}
@@ -28,7 +29,8 @@ const identifier = Astro.request.method == "POST" ? (await Astro.request.formDat
                 <form method="POST" action={actions.requestPasswordReset} class="space-y-8">
                     {result?.error && <p class="text-swiss-red">{result.error.message}</p>}
                     <p class="text-muted-foreground">
-                        Le lien est envoyé à l'email Sorbonne et à l'email de secours du compte.
+                        Avec une adresse email, le lien est envoyé à cette adresse. Avec votre login, il est envoyé
+                        à votre email Sorbonne et à votre email de secours.
                     </p>
                     <div>
                         <label for="identifier" class="field-label">Login ou email</label>

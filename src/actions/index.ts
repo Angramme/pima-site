@@ -80,7 +80,8 @@ export const server = {
         },
     }),
 
-    // "Mot de passe oublié" : a one-hour link to choose a new password, sent to the account's emails.
+    // "Mot de passe oublié" : a one-hour link to choose a new password, sent to the address typed in,
+    // or to both of the account's addresses when the login is typed in.
     // The answer is the same whether or not an account matches, so it cannot be used to probe accounts.
     requestPasswordReset: defineAction({
         accept: "form",
@@ -93,7 +94,9 @@ export const server = {
             const [user] = await db.select({ id: users.id, login: users.login, prenom: users.prenom,
                     sorbonne_email: users.sorbonne_email, recovery_email: users.recovery_email })
                 .from(users).where(identifier_matches(identifier));
-            const emails = [user?.recovery_email, user?.sorbonne_email].filter((e): e is string => !!e);
+            const emails = identifier.includes("@")
+                ? [normalize_email(identifier)]
+                : [user?.recovery_email, user?.sorbonne_email].filter((e): e is string => !!e);
             if(!user || emails.length == 0) return;
 
             // after the database write: never hold a transaction open across the mail server
