@@ -9,7 +9,7 @@ import { render_markdown } from "#lib/markdown";
 import { has_grad_year } from "#lib/validation";
 
 export type Profile = {
-    prenom: string, nom: string | null, email: string | null, grad_year: number, choisi: string,
+    prenom: string, nom: string | null, sorbonne_email: string | null, recovery_email: string | null, grad_year: number, choisi: string,
     moyenneL2: number | null, moyenneL3: number | null, public_description: boolean, description: string,
     admis: string[], contact: string[], nationalite: string[], travails: string[],
 };
@@ -170,7 +170,15 @@ export default function ProfileForm({ profile, action, hidden }: { profile: Prof
                     <Field id="prenom" label="Prénom *" value={user.prenom} onInput={v => set("prenom", v)} required />
                     <Field id="nom" label="Nom" value={user.nom} onInput={v => set("nom", v)} />
                 </div>
-                <Field id="email" label="Email" type="email" value={user.email} onInput={v => set("email", v)} />
+                <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+                    <Field id="sorbonne_email" label="Email Sorbonne" type="email" placeholder="prenom.nom@etu.sorbonne-universite.fr"
+                        value={user.sorbonne_email} onInput={v => set("sorbonne_email", v)} />
+                    <Field id="recovery_email" label="Email de secours (personnel)" type="email"
+                        value={user.recovery_email} onInput={v => set("recovery_email", v)} />
+                </div>
+                <p class="-mt-3 text-sm text-muted-foreground">
+                    Les deux servent d'identifiant et reçoivent le lien « Mot de passe oublié ».
+                </p>
                 <Field id="grad_year" label="Année de diplôme" type="number" min="1990" max="2100" value={user.grad_year || ""} onInput={v => set("grad_year", Number(v))} />
                 <Field id="choisi" label="Choix/Statut actuel" value={user.choisi} onInput={v => set("choisi", v)}
                     placeholder="ex: Programme de Master, Poste de travail, etc." />

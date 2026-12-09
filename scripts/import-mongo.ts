@@ -40,6 +40,12 @@ const mongo_users = await source.collection<MongoUser>("User").find().toArray();
 const mongo_tokens = await source.collection<MongoSetupToken>("SetupToken").find({ expiresAt: { $gt: new Date() } }).toArray();
 await mongo.close();
 
+// the one MongoDB address goes to the Sorbonne or the recovery email by its domain
+const split_email = (email: string | null | undefined) => {
+    const e = email?.trim().toLowerCase() || null;
+    const sorbonne = !!e && /@(etu\.)?sorbonne-universite\.fr$/.test(e);
+    return { sorbonne_email: sorbonne ? e : null, recovery_email: sorbonne ? null : e };
+};
 const unset_placeholder = (value: string | undefined, placeholder: string) => value == placeholder ? "" : value ?? "";
 
 const ids = new Set(mongo_users.map(u => u._id.toHexString()));
@@ -54,7 +60,7 @@ const user_rows = mongo_users.map((u) => {
     return {
         id, login: u.login, password: u.password ?? "",
         admin: u.admin ?? false, sleeping: u.sleeping ?? true, public_description: u.public_description ?? false,
-        prenom: u.prenom ?? "", nom: u.nom ?? null, email: u.email ?? null, contact: u.contact ?? [],
+        prenom: u.prenom ?? "", nom: u.nom ?? null, ...split_email(u.email), contact: u.contact ?? [],
         grad_year: u.grad_year ?? 0, nationalite: u.nationalite ?? [],
         moyenneL2: u.moyenneL2 ?? null, moyenneL3: u.moyenneL3 ?? null,
         // the old site's placeholders ("? 😴", "TODO 😴") become empty, shown as "—"

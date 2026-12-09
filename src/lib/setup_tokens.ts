@@ -3,13 +3,14 @@ import db, { sessions, setup_tokens, users } from "#lib/db";
 import { hash_password, hash_token, new_token } from "#lib/passwords";
 
 const SETUP_TOKEN_TTL_MS = 7*24*60*60*1000;
+export const RESET_TOKEN_TTL_MS = 60*60*1000;
 
 /**
  * Creates a one-time link token letting the user choose their password, replacing any previous one
  */
-export async function create_setup_token(user_id: string){
+export async function create_setup_token(user_id: string, ttl_ms = SETUP_TOKEN_TTL_MS){
     const token = new_token();
-    const row = { token_hash: hash_token(token), expiresAt: new Date(Date.now() + SETUP_TOKEN_TTL_MS) };
+    const row = { token_hash: hash_token(token), expiresAt: new Date(Date.now() + ttl_ms) };
     await db.insert(setup_tokens).values({ user_id, ...row })
         .onConflictDoUpdate({ target: setup_tokens.user_id, set: row });
     return token;
@@ -34,7 +35,7 @@ export async function setup_token_login(token: string){
 
 /**
  * Sets the password of the token's account and invalidates the token.
- * Returns the login, or null if the token is unknown, expired or already used.
+ * Returns the account's id and login, or null if the token is unknown, expired or already used.
  * @param new_pwd already validated with check_new_password
  */
 export async function consume_setup_token(token: string, new_pwd: string){
@@ -45,9 +46,9 @@ export async function consume_setup_token(token: string, new_pwd: string){
             .where(and(eq(setup_tokens.token_hash, hash_token(token)), gt(setup_tokens.expiresAt, new Date())))
             .returning({ user_id: setup_tokens.user_id });
         if(!rec) return null;
-        const [user] = await tx.update(users).set({ password }).where(eq(users.id, rec.user_id)).returning({ login: users.login });
+        const [user] = await tx.update(users).set({ password }).where(eq(users.id, rec.user_id)).returning({ id: users.id, login: users.login });
         await tx.delete(sessions).where(eq(sessions.user_id, rec.user_id));
-        return user?.login ?? null;
+        return user ?? null;
     });
 }
 

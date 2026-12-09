@@ -4,6 +4,7 @@ import { eq, lt } from "drizzle-orm";
 import { randomBytes } from "node:crypto";
 import db, { sessions, users } from "#lib/db";
 import { hash_password, hash_token, new_token, verify_password } from "#lib/passwords";
+import { identifier_matches } from "#lib/users";
 
 // Not "sessionID", the name the pre-2026 site used for its ObjectId sessions
 const SESSION_ID_COOKIE = "session";
@@ -12,21 +13,24 @@ const SESSION_MAX_AGE = 3*60*60; // seconds
 let dummy_hash: Promise<string> | undefined;
 
 /**
- * Verifies password and returns users id if correct, null otherwise
+ * Verifies the password; returns the user if it is correct, null otherwise
+ * @param identifier the login, or either of the account's emails
  */
-export async function check_password(login: string, pwd: string){
-    const [user] = await db.select({ id: users.id, password: users.password }).from(users).where(eq(users.login, login));
+export async function check_password(identifier: string, pwd: string){
+    const [user] = await db.select({ id: users.id, login: users.login, password: users.password, recovery_email: users.recovery_email, sleeping: users.sleeping })
+        .from(users).where(identifier_matches(identifier));
     if(!user){
         // spend the same time as for a real account so logins cannot be probed by timing
         dummy_hash ??= hash_password(randomBytes(16).toString("hex"));
-        await verify_password(login, pwd, await dummy_hash, PASSWORD_HASH_SALT);
+        await verify_password(identifier, pwd, await dummy_hash, PASSWORD_HASH_SALT);
         return null;
     }
-    const { ok, rehash } = await verify_password(login, pwd, user.password, PASSWORD_HASH_SALT);
+    // pre-2026 hashes include the login, whatever was typed to log in
+    const { ok, rehash } = await verify_password(user.login, pwd, user.password, PASSWORD_HASH_SALT);
     if(!ok) return null;
     // The old site keeps its own copy of the data in MongoDB, so upgrading here cannot lock anyone out of it
     if(rehash) await db.update(users).set({ password: await hash_password(pwd) }).where(eq(users.id, user.id));
-    return user.id;
+    return { id: user.id, needs_onboarding: user.sleeping || !user.recovery_email };
 }
 
 /**
@@ -40,11 +44,13 @@ export async function start_session(user_id: string){
 }
 
 /**
- * Logs the user in and returns a session token, or null if the password is wrong
+ * Logs the user in; null if the password is wrong
+ * @param identifier the login, or either of the account's emails
  */
-export async function log_in_user(login: string, pwd: string){
-    const user_id = await check_password(login, pwd);
-    return user_id ? start_session(user_id) : null;
+export async function log_in_user(identifier: string, pwd: string){
+    const user = await check_password(identifier, pwd);
+    if(!user) return null;
+    return { token: await start_session(user.id), needs_onboarding: user.needs_onboarding };
 }
 
 /**

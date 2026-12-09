@@ -36,6 +36,22 @@ export async function forget_old_attempts(){
     return deleted.length;
 }
 
+const MAX_RESETS_PER_ACCOUNT = 3;
+const MAX_RESETS_PER_IP = 10;
+const reset_key = (identifier: string) => `reset:${identifier.trim().toLowerCase()}`;
+const reset_ip_key = (ip: string) => `reset-ip:${ip}`;
+
+/**
+ * true if too many password reset emails were asked for this identifier or IP in the last 15 minutes;
+ * otherwise counts this request
+ */
+export async function reset_blocked(identifier: string, ip: string){
+    const [account, address] = await Promise.all([count_recent(reset_key(identifier)), count_recent(reset_ip_key(ip))]);
+    if(account >= MAX_RESETS_PER_ACCOUNT || address >= MAX_RESETS_PER_IP) return true;
+    await db.insert(login_attempts).values([{ key: reset_key(identifier) }, { key: reset_ip_key(ip) }]);
+    return false;
+}
+
 export async function clear_failed_logins(login: string){
     await db.delete(login_attempts).where(eq(login_attempts.key, account_key(login)));
 }

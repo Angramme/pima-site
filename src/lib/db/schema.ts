@@ -26,7 +26,10 @@ export const users = pgTable("users", {
 
     prenom: text().notNull(),
     nom: text(),
-    email: text(),
+    // Both work as a login and receive password reset links; stored in lower case.
+    // Unique across both columns: the actions check that no one else has the address in either.
+    sorbonne_email: text().unique(), // @etu.sorbonne-universite.fr or @sorbonne-universite.fr
+    recovery_email: text().unique(), // a personal address, still read after graduation
     contact: text_list(),          // other ways to reach them
     grad_year: integer().notNull(), // year of the L3
     nationalite: text_list(),

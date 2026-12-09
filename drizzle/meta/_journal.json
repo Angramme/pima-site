@@ -15,6 +15,20 @@
       "when": 1796788878241,
       "tag": "0001_empty_defaults",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796848713244,
+      "tag": "0002_recovery_emails",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796848720821,
+      "tag": "0003_drop_email",
+      "breakpoints": true
     }
   ]
 }

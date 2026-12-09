@@ -66,3 +66,24 @@ La team alumni PIMA`,
 
     return nodemailer.sendMail(message);
 }
+
+/**
+ * @param emails where the link goes: the address the user typed in, or all of the account's
+ * @param link one-time link to choose a new password
+ */
+export function sendResetMail(emails: string[], login: string, prenom: string, link: string) {
+    return nodemailer.sendMail({
+        to: emails,
+        subject: 'Nouveau mot de passe sur pima.ozieblowski.dev',
+        text: `Salut ${capFirst(prenom)} !
+Quelqu'un (sans doute toi) a demandé à changer le mot de passe du compte ${login}.
+
+Choisis ton nouveau mot de passe ici (lien valable 1 heure, utilisable une seule fois) :
+${link}
+
+Si tu n'as rien demandé, ignore ce message : ton mot de passe actuel reste valable.
+
+La team alumni PIMA`,
+        list: { help: 'pima@ozieblowski.dev' },
+    });
+}

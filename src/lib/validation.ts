@@ -26,6 +26,27 @@ export function parse_grad_year(raw: string | undefined): number | null {
     return Number.isInteger(year) && year >= min && year <= max ? year : null;
 }
 
+const SORBONNE_EMAIL = /@(etu\.)?sorbonne-universite\.fr$/;
+
+export const normalize_email = (email: string) => email.trim().toLowerCase();
+export const is_email = (email: string) => email.length <= LIMITS.email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+export const is_sorbonne_email = (email: string) => SORBONNE_EMAIL.test(normalize_email(email));
+
+/**
+ * The two addresses of an account, as typed: "" for none. Returns them normalised, or an error.
+ * The Sorbonne one must be on the university's domain; the recovery one must not be, since
+ * students lose their university address after graduating.
+ */
+export function parse_emails(sorbonne: string, recovery: string): Parsed<{ sorbonne_email: string | null, recovery_email: string | null }> {
+    const s = normalize_email(sorbonne), r = normalize_email(recovery);
+    if(s && !(is_email(s) && is_sorbonne_email(s)))
+        return { ok: false, error: "L'email Sorbonne doit finir par @etu.sorbonne-universite.fr." };
+    if(r && !is_email(r)) return { ok: false, error: "Email de secours invalide." };
+    if(r && is_sorbonne_email(r))
+        return { ok: false, error: "L'email de secours doit être une adresse personnelle : celle de la Sorbonne ne marche plus après le diplôme." };
+    return { ok: true, value: { sorbonne_email: s || null, recovery_email: r || null } };
+}
+
 type Parsed<T> = { ok: true, value: T } | { ok: false, error: string };
 
 /**
@@ -33,7 +54,7 @@ type Parsed<T> = { ok: true, value: T } | { ok: false, error: string };
  * Lists arrive comma separated; empty averages are stored as null.
  */
 export function parse_profile_form(data: FormData): Parsed<{
-    prenom: string, nom: string, email: string | null, choisi: string, description: string,
+    prenom: string, nom: string, sorbonne_email: string | null, recovery_email: string | null, choisi: string, description: string,
     grad_year: number, moyenneL2: number | null, moyenneL3: number | null,
     admis: string[], contact: string[], nationalite: string[], travails: string[],
     public_description: boolean,
@@ -46,8 +67,8 @@ export function parse_profile_form(data: FormData): Parsed<{
     if(prenom.length == 0) return fail("Le prénom est obligatoire.");
     if(prenom.length > LIMITS.name || nom.length > LIMITS.name) return fail(`Le nom et le prénom sont limités à ${LIMITS.name} caractères.`);
 
-    const email = text("email");
-    if(email.length > LIMITS.email || (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) return fail("Adresse email invalide.");
+    const emails = parse_emails(text("sorbonne_email"), text("recovery_email"));
+    if(!emails.ok) return emails;
 
     const choisi = text("choisi");
     if(choisi.length > LIMITS.short_text) return fail(`Le choix actuel est limité à ${LIMITS.short_text} caractères.`);
@@ -77,7 +98,7 @@ export function parse_profile_form(data: FormData): Parsed<{
     }
 
     return { ok: true, value: {
-        prenom, nom, email: email || null, choisi, description, grad_year, moyenneL2, moyenneL3,
+        prenom, nom, ...emails.value, choisi, description, grad_year, moyenneL2, moyenneL3,
         admis: lists.admis, contact: lists.contact, nationalite: lists.nationalite, travails: lists.travails,
         public_description: data.has("public_description"),
     } };

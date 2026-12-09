@@ -6,8 +6,10 @@ import PageTitle from "#components/PageTitle.astro";
 import { setup_token_login } from "#lib/setup_tokens";
 
 const result = Astro.getActionResult(actions.setupPassword);
+// the action logged the user in
+if(result?.data) return Astro.redirect("/restricted/bienvenue", 303);
 const token = Astro.url.searchParams.get("token") ?? "";
-const login = result?.data ? null : token ? await setup_token_login(token) : null;
+const login = token ? await setup_token_login(token) : null;
 ---
 
 <Base title="Mot de passe">
@@ -18,15 +20,10 @@ const login = result?.data ? null : token ? await setup_token_login(token) : nul
 
     <section class="swiss-grid pb-16">
         <div class="col-span-4 space-y-8 md:col-start-4 md:col-span-4">
-            {result?.data ? (
-                <>
-                    <p class="text-lg">Mot de passe enregistré pour <span>{result.data.login}</span>.</p>
-                    <a href="/login" class="btn btn-primary no-underline">Se connecter</a>
-                </>
-            ) : !login ? (
+            {!login ? (
                 <>
                     <p class="text-lg">Ce lien n'est plus valable : il a expiré ou a déjà été utilisé.</p>
-                    <p class="text-muted-foreground">Demandez un nouveau lien à un administrateur.</p>
+                    <p class="text-muted-foreground">Demandez-en un nouveau avec <a href="/reset">Mot de passe oublié</a>.</p>
                 </>
             ) : (
                 <>
