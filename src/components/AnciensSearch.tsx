@@ -2,6 +2,7 @@
 // searching filters it in the browser.
 import { useMemo, useState } from "preact/hooks";
 import { ast_match, parse_ast } from "#lib/search";
+import { has_grad_year } from "#lib/validation";
 
 type Ancien = {
     id: string, admin: boolean, prenom: string, nom: string | null, choisi: string, travails: string[],
@@ -78,14 +79,15 @@ export default function AnciensSearch({ users }: { users: Ancien[] }){
                     {anciens.map((a) => (
                         <li key={a.id}>
                             <a href={`/restricted/anciens/${a.id}`} class="swiss-grid group gap-y-1 py-4 no-underline hover:text-foreground">
-                                <span class="col-span-4 md:col-span-3">
+                                {/* one line per cell, cut short with an ellipsis: every row has the same height */}
+                                <span class="col-span-4 min-w-0 truncate md:col-span-3">
                                     {a.prenom} {a.nom || ""}
-                                    {a.admin && <span class="label ml-2 align-middle text-muted-foreground">admin</span>}
-                                    {a.sleeping && <span class="label ml-2 align-middle text-muted-foreground">caché</span>}
+                                    {a.admin && <span class="label ml-2 text-muted-foreground">admin</span>}
+                                    {a.sleeping && <span class="label ml-2 text-muted-foreground">caché</span>}
                                 </span>
-                                <span class="col-span-4 md:col-span-3">{a.choisi || "—"}</span>
-                                <span class="col-span-4 text-muted-foreground md:col-span-4">{a.travails.join(", ") || "—"}</span>
-                                <span class="col-span-4 text-muted-foreground md:col-span-2 md:text-right">{a.grad_year - 3}–{a.grad_year}</span>
+                                <span class="col-span-4 min-w-0 truncate md:col-span-3" title={a.choisi}>{a.choisi || "—"}</span>
+                                <span class="col-span-4 min-w-0 truncate text-muted-foreground md:col-span-4" title={a.travails.join(", ")}>{a.travails.join(", ") || "—"}</span>
+                                <span class="col-span-4 min-w-0 truncate text-muted-foreground md:col-span-2 md:text-right">{has_grad_year(a.grad_year) ? `${a.grad_year - 3}–${a.grad_year}` : "—"}</span>
                             </a>
                         </li>
                     ))}

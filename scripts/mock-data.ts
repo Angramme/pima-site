@@ -10,7 +10,7 @@ const ACCOUNTS = [
   { login: "admin", password: "admin-dev-password", admin: true, prenom: "Alice", nom: "Martin", grad_year: 2021,
     nationalite: ["fr"], admis: ["X", "ENS Ulm"], choisi: "X", travails: ["INRIA"], moyenneL2: 16.2, moyenneL3: 17.1 },
   { login: "etudiant", password: "etudiant-dev-password", prenom: "Bruno", nom: "Lefèvre", grad_year: 2026,
-    nationalite: ["fr"], admis: [], choisi: "? 😴", travails: [], sleeping: true },
+    nationalite: ["fr"], admis: [], choisi: "", travails: [], sleeping: true },
 ]
 
 const PEOPLE: [string, string, number, string[], string[], string, string[], number, number][] = [

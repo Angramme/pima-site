@@ -14,6 +14,11 @@ function grad_year_range(){
     return [1990, new Date().getFullYear() + 6];
 }
 
+/** false for the 0 (and other stray values) some older accounts have: shown as "—" */
+export function has_grad_year(year: number){
+    return year >= grad_year_range()[0];
+}
+
 /** parses a graduation year, or returns null if it is not a plausible year */
 export function parse_grad_year(raw: string | undefined): number | null {
     const year = Number(raw);
@@ -51,7 +56,7 @@ export function parse_profile_form(data: FormData): Parsed<{
     if(description.length > LIMITS.description) return fail(`La description est limitée à ${LIMITS.description} caractères.`);
 
     const grad_year = parse_grad_year(text("grad_year"));
-    if(grad_year === null) return fail("Année de diplôme invalide.");
+    if(grad_year === null) return fail(text("grad_year") ? "Année de diplôme invalide." : "Indiquez votre année de diplôme.");
 
     const average = (k: string): number | null | undefined => {
         const raw = text(k).replace(",", ".");

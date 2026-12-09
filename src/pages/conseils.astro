@@ -6,6 +6,7 @@ import Markdown from "#components/Markdown.astro";
 import Expandable from "#components/Expandable.tsx";
 import Votes from "#components/Votes.tsx";
 import db, { users, votes } from "#lib/db";
+import { has_grad_year } from "#lib/validation";
 
 const me = Astro.locals.user;
 
@@ -20,7 +21,7 @@ const rows = await db
     .leftJoin(votes, eq(votes.target_id, users.id))
     .where(and(
         eq(users.sleeping, false),
-        ne(users.description, "TODO 😴"), // not the default value
+        ne(users.description, ""), // written something
         lte(users.grad_year, new Date().getFullYear()),
         // visitors only see what was shared publicly
         me ? undefined : eq(users.public_description, true),
@@ -49,15 +50,14 @@ const entries = rows.sort((a, b) => (b.upvotes - b.downvotes) - (a.upvotes - a.d
                 <div class="col-span-4 md:col-span-3">
                     <!-- the family name and profile link are only for members -->
                     <p>{entry.prenom} {me ? entry.nom ?? "" : ""}</p>
-                    <p class="mt-1 text-sm text-muted-foreground">Promotion {entry.grad_year}</p>
-                    <p class="mt-4 text-sm">{entry.choisi}</p>
+                    <p class="mt-1 text-sm text-muted-foreground">Promotion {has_grad_year(entry.grad_year) ? entry.grad_year : "—"}</p>
+                    <p class="mt-4 text-sm">{entry.choisi || "—"}</p>
                     {me && <a href={`/restricted/anciens/${entry.id}`} class="mt-4 inline-block text-sm">Profil →</a>}
                 </div>
 
                 <div class="col-span-4 md:col-span-7">
-                    {entry.description.length > 300
-                        ? <Expandable client:visible><Markdown markdown={entry.description} /></Expandable>
-                        : <Markdown markdown={entry.description} />}
+                    <!-- the same height for every entry; a long one opens with "Lire la suite" -->
+                    <Expandable client:visible><Markdown markdown={entry.description} /></Expandable>
                 </div>
 
                 <Votes
