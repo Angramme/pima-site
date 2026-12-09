@@ -168,6 +168,13 @@
   :is(a, button)[aria-busy="true"]::after {
     @apply absolute top-1/2 left-1/2 -mt-[0.5em] -ml-[0.5em];
   }
+  /* a welcome slide arriving (Onboarding.tsx) */
+  .slide-in {
+    animation: slide-in 400ms cubic-bezier(0.2, 0, 0, 1);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .slide-in { animation: none; }
+  }
   /* underlined text field */
   .field {
     @apply w-full border-0 border-b border-rule bg-transparent py-2 text-lg outline-none focus:border-b-2;
@@ -200,4 +207,8 @@
   .prose-swiss li {
     @apply my-1;
   }
+}
+
+@keyframes slide-in {
+  from { opacity: 0; transform: translateY(0.75rem); }
 }

@@ -8,7 +8,7 @@ import db, { users, votes } from "#lib/db";
 import { is_id } from "#lib/ids";
 import { check_new_password, hash_password } from "#lib/passwords";
 import { clear_failed_logins, login_blocked, record_failed_login, reset_blocked } from "#lib/ratelimit";
-import { check_password, end_session, log_in_user, set_session_cookie } from "#lib/sessions";
+import { check_password, end_session, log_in_user, set_session_cookie, start_session } from "#lib/sessions";
 import { consume_setup_token, create_setup_token, RESET_TOKEN_TTL_MS, setup_link } from "#lib/setup_tokens";
 import { first_taken_email, identifier_matches, unique_login } from "#lib/users";
 import { capFirst, INTERNAL_ERROR } from "#lib/utils";
@@ -75,8 +75,8 @@ export const server = {
             }
             await clear_failed_logins(login);
             set_session_cookie(cookies, session.token);
-            // the login page then asks for one (/restricted/email-secours)
-            return { needs_recovery_email: session.needs_recovery_email };
+            // a hidden account, or one without a recovery email: the login page sends it to the welcome slides
+            return { needs_onboarding: session.needs_onboarding };
         },
     }),
 
@@ -107,30 +107,69 @@ export const server = {
         },
     }),
 
-    setRecoveryEmail: defineAction({
-        accept: "form",
-        handler: async (data, context) => {
+    // The welcome slides (/restricted/bienvenue): one field or two at a time, saved as the user goes
+    saveOnboardingStep: defineAction({
+        input: z.object({
+            prenom: z.string().optional(), nom: z.string().optional(), grad_year: z.string().optional(),
+            choisi: z.string().optional(), travail: z.string().optional(), recovery_email: z.string().optional(),
+        }),
+        handler: async (input, context) => {
             const user = member(context);
-            const parsed = parse_emails("", text(data, "recovery_email"));
-            if(!parsed.ok) throw fail(parsed.error);
-            const { recovery_email } = parsed.value;
-            if(!recovery_email) throw fail("Indiquez une adresse email.");
-            if(await first_taken_email([recovery_email], user.id)) throw fail(EMAIL_TAKEN(recovery_email));
-            await write(() => db.update(users).set({ recovery_email }).where(eq(users.id, user.id)));
+            const set: Partial<typeof users.$inferInsert> = {};
+            if(input.prenom !== undefined || input.nom !== undefined){
+                const prenom = (input.prenom ?? "").trim(), nom = (input.nom ?? "").trim();
+                if(!prenom) throw fail("Le prénom est obligatoire.");
+                if(prenom.length > LIMITS.name || nom.length > LIMITS.name) throw fail(`${LIMITS.name} caractères maximum.`);
+                Object.assign(set, { prenom, nom });
+            }
+            if(input.grad_year !== undefined){
+                const grad_year = parse_grad_year(input.grad_year.trim());
+                if(grad_year === null) throw fail("Indiquez une année, par exemple 2024.");
+                set.grad_year = grad_year;
+            }
+            if(input.choisi !== undefined){
+                if(input.choisi.trim().length > LIMITS.short_text) throw fail(`${LIMITS.short_text} caractères maximum.`);
+                set.choisi = input.choisi.trim();
+            }
+            if(input.travail !== undefined){
+                const travails = input.travail.split(",").map(x => x.trim()).filter(Boolean);
+                if(travails.length > LIMITS.list_items || travails.some(x => x.length > LIMITS.short_text))
+                    throw fail(`${LIMITS.short_text} caractères maximum.`);
+                set.travails = travails;
+            }
+            if(input.recovery_email !== undefined){
+                const parsed = parse_emails("", input.recovery_email);
+                if(!parsed.ok) throw fail(parsed.error);
+                if(!parsed.value.recovery_email) throw fail("Indiquez une adresse email.");
+                if(await first_taken_email([parsed.value.recovery_email], user.id)) throw fail(EMAIL_TAKEN(parsed.value.recovery_email));
+                set.recovery_email = parsed.value.recovery_email;
+            }
+            if(Object.keys(set).length) await write(() => db.update(users).set(set).where(eq(users.id, user.id)));
+        },
+    }),
+
+    // last welcome slide: the user accepts the rules and their profile becomes visible
+    publishProfile: defineAction({
+        input: z.object({ agreed: z.literal(true) }),
+        handler: async (_, context) => {
+            const user = member(context);
+            await write(() => db.update(users).set({ sleeping: false }).where(eq(users.id, user.id)));
         },
     }),
 
     setupPassword: defineAction({
         accept: "form",
-        handler: async (data) => {
+        handler: async (data, { cookies }) => {
             const new_pwd = text(data, "new_pwd");
             if(new_pwd != text(data, "rep_pwd")) throw fail("Les deux mots de passe ne correspondent pas.");
             const weak = check_new_password(new_pwd);
             if(weak) throw fail(weak);
 
-            const login = await consume_setup_token(text(data, "token"), new_pwd);
-            if(!login) throw fail("Ce lien n'est plus valable : il a expiré ou a déjà été utilisé.", "NOT_FOUND");
-            return { login };
+            const user = await consume_setup_token(text(data, "token"), new_pwd);
+            if(!user) throw fail("Ce lien n'est plus valable : il a expiré ou a déjà été utilisé.", "NOT_FOUND");
+            // logged in straight away, then on to the welcome slides (setup.astro)
+            set_session_cookie(cookies, await start_session(user.id));
+            return { login: user.login };
         },
     }),
 

@@ -18,9 +18,9 @@ function safe_redirect(target: string | null, url: URL){
 
 const result = Astro.getActionResult(actions.login);
 const redirect_to = safe_redirect(Astro.url.searchParams.get("redirect"), Astro.url);
-// without a recovery email, the account is asked for one first
-if(result?.data?.needs_recovery_email)
-    return Astro.redirect(`/restricted/email-secours?redirect=${encodeURIComponent(redirect_to ?? "/")}`, 303);
+// a hidden account, or one without a recovery email, goes through the welcome slides first
+if(result?.data?.needs_onboarding)
+    return Astro.redirect(`/restricted/bienvenue?redirect=${encodeURIComponent(redirect_to ?? "/")}`, 303);
 if(Astro.locals.user || (result && !result.error))
     return Astro.redirect(redirect_to ?? "/", 303);
 
@@ -58,7 +58,7 @@ const dev = import.meta.env.DEV;
             {dev && (
                 <p class="text-sm text-muted-foreground">
                     Dev : <a href="/dev/login?as=admin">se connecter en admin</a>
-                    · <a href="/dev/login?as=etudiant&redirect=/restricted/user">en étudiant (compte caché)</a>
+                    · <a href="/dev/login?as=etudiant&redirect=/restricted/bienvenue">en étudiant (compte caché, accueil)</a>
                 </p>
             )}
         </form>

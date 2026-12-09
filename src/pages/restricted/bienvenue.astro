@@ -1,0 +1,37 @@
+---
+// The welcome slides (src/components/Onboarding.tsx). After logging in: all of them for a hidden
+// account, only the recovery email for a visible one without it; nothing to ask, straight on.
+import { eq } from "drizzle-orm";
+import Base from "#layouts/Base.astro";
+import Onboarding, { type StepId } from "#components/Onboarding.tsx";
+import db, { users } from "#lib/db";
+import { has_grad_year } from "#lib/validation";
+
+const me = Astro.locals.user!;
+const target = Astro.url.searchParams.get("redirect") ?? "/";
+const next = target.startsWith("/") && !target.startsWith("//") ? target : "/";
+
+const [account] = await db.select({
+    prenom: users.prenom, nom: users.nom, grad_year: users.grad_year, choisi: users.choisi, travails: users.travails,
+    sleeping: users.sleeping, sorbonne_email: users.sorbonne_email, recovery_email: users.recovery_email,
+}).from(users).where(eq(users.id, me.id));
+
+const steps: StepId[] = [
+    ...(account.sleeping ? ["name", "grad_year", "choisi", "travail"] as const : []),
+    ...(account.recovery_email ? [] : ["recovery_email"] as const),
+    ...(account.sleeping ? ["publish"] as const : []),
+];
+if(steps.length == 0) return Astro.redirect(next, 303);
+
+const initial = {
+    prenom: account.prenom, nom: account.nom ?? "", grad_year: has_grad_year(account.grad_year) ? String(account.grad_year) : "",
+    choisi: account.choisi, travail: account.travails.join(", "), recovery_email: "",
+};
+---
+
+<Base title="Bienvenue" notice={false}>
+    <Onboarding client:load steps={steps} initial={initial} sorbonne_email={account.sorbonne_email} next={next} />
+    <noscript>
+        <p class="py-12">Sans JavaScript, remplissez votre profil sur <a href="/restricted/user">votre page</a>.</p>
+    </noscript>
+</Base>

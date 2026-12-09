@@ -35,7 +35,7 @@ export async function setup_token_login(token: string){
 
 /**
  * Sets the password of the token's account and invalidates the token.
- * Returns the login, or null if the token is unknown, expired or already used.
+ * Returns the account's id and login, or null if the token is unknown, expired or already used.
  * @param new_pwd already validated with check_new_password
  */
 export async function consume_setup_token(token: string, new_pwd: string){
@@ -46,9 +46,9 @@ export async function consume_setup_token(token: string, new_pwd: string){
             .where(and(eq(setup_tokens.token_hash, hash_token(token)), gt(setup_tokens.expiresAt, new Date())))
             .returning({ user_id: setup_tokens.user_id });
         if(!rec) return null;
-        const [user] = await tx.update(users).set({ password }).where(eq(users.id, rec.user_id)).returning({ login: users.login });
+        const [user] = await tx.update(users).set({ password }).where(eq(users.id, rec.user_id)).returning({ id: users.id, login: users.login });
         await tx.delete(sessions).where(eq(sessions.user_id, rec.user_id));
-        return user?.login ?? null;
+        return user ?? null;
     });
 }
 

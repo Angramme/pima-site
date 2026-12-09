@@ -17,7 +17,7 @@ let dummy_hash: Promise<string> | undefined;
  * @param identifier the login, or either of the account's emails
  */
 export async function check_password(identifier: string, pwd: string){
-    const [user] = await db.select({ id: users.id, login: users.login, password: users.password, recovery_email: users.recovery_email })
+    const [user] = await db.select({ id: users.id, login: users.login, password: users.password, recovery_email: users.recovery_email, sleeping: users.sleeping })
         .from(users).where(identifier_matches(identifier));
     if(!user){
         // spend the same time as for a real account so logins cannot be probed by timing
@@ -30,7 +30,7 @@ export async function check_password(identifier: string, pwd: string){
     if(!ok) return null;
     // The old site keeps its own copy of the data in MongoDB, so upgrading here cannot lock anyone out of it
     if(rehash) await db.update(users).set({ password: await hash_password(pwd) }).where(eq(users.id, user.id));
-    return { id: user.id, recovery_email: user.recovery_email };
+    return { id: user.id, needs_onboarding: user.sleeping || !user.recovery_email };
 }
 
 /**
@@ -50,7 +50,7 @@ export async function start_session(user_id: string){
 export async function log_in_user(identifier: string, pwd: string){
     const user = await check_password(identifier, pwd);
     if(!user) return null;
-    return { token: await start_session(user.id), needs_recovery_email: !user.recovery_email };
+    return { token: await start_session(user.id), needs_onboarding: user.needs_onboarding };
 }
 
 /**
